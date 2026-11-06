@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useParams } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import FileDrop from "./components/FileDrop";
 import HomePage from "./pages/Home";
 import Organizer from "./Organizer";
 import SignPdf from "./SignPdf";
@@ -208,6 +209,7 @@ function ToolForm({ tool }) {
   const [remote, setRemote] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const more = useRef(null);
 
   useEffect(() => {
     (tool.fields || []).forEach((f) => {
@@ -255,23 +257,33 @@ function ToolForm({ tool }) {
   const missing = (tool.fields || []).some((f) => f.required && !values[f.name].trim());
   const disabled = !files.length || loading || missing;
 
-  return (
-    <div>
-      <input type="file" accept={tool.accept} multiple={tool.multiple}
-        onChange={(e) => setFiles(Array.from(e.target.files))} />
+  if (!files.length) {
+    return <FileDrop accept={tool.accept} multiple={tool.multiple} onFiles={setFiles} hint="Max 20 MB per file" />;
+  }
 
-      {files.length > 0 && (
-        <ul>
-          {files.map((f) => (
-            <li key={f.name}>{f.name} ({(f.size / 1024 / 1024).toFixed(2)} MB)</li>
-          ))}
-        </ul>
+  return (
+    <div className="fd-card">
+      <ul className="fd-files">
+        {files.map((f, i) => (
+          <li key={f.name + i}>
+            <span className="fd-fname">{f.name}</span>
+            <span className="fd-fsize">{(f.size / 1024 / 1024).toFixed(2)} MB</span>
+            <button type="button" className="fd-link" onClick={() => setFiles(files.filter((_, j) => j !== i))}>Remove</button>
+          </li>
+        ))}
+      </ul>
+      {tool.multiple && (
+        <>
+          <button type="button" className="fd-link" onClick={() => more.current.click()}>+ Add more files</button>
+          <input ref={more} type="file" accept={tool.accept} multiple hidden
+            onChange={(e) => { setFiles([...files, ...Array.from(e.target.files)]); e.target.value = ""; }} />
+        </>
       )}
 
       {(tool.fields || []).map((f) => {
         const options = f.optionsUrl ? remote[f.name] || f.options : f.options;
         return (
-          <label key={f.name} style={{ display: "block", marginTop: 12 }}>
+          <label key={f.name} className="fd-field">
             {f.label}
             <br />
             {f.type === "select" ? (
@@ -291,10 +303,10 @@ function ToolForm({ tool }) {
         );
       })}
 
-      <button onClick={handleRun} disabled={disabled} style={{ display: "block", marginTop: 16 }}>
+      <button className="fd-run" onClick={handleRun} disabled={disabled}>
         {loading ? "Working..." : "Run & Download"}
       </button>
-      {error && <p style={{ color: "red" }}>{error}</p>}
+      {error && <p className="fd-error">{error}</p>}
     </div>
   );
 }
@@ -319,7 +331,7 @@ function ToolPage() {
   };
 
   return (
-    <div style={{ maxWidth: tool.custom ? 1100 : 560, margin: "30px auto", padding: "0 16px" }}>
+    <div style={{ maxWidth: tool.custom ? 1100 : 1280, margin: "30px auto", padding: "0 16px", textAlign: tool.custom ? "left" : "center" }}>
       <Link to="/">← All tools</Link>
       <h1 style={{ marginBottom: 4 }}>{tool.label}</h1>
       <p style={{ color: "#666", marginTop: 0 }}>{tool.desc}</p>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import FileDrop from "./components/FileDrop";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const MAX_FILE = 20 * 1024 * 1024;
@@ -241,20 +242,7 @@ export default function Organizer() {
     return (
       <div>
         <style>{css}</style>
-        <div
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}
-          style={{ border: "2px dashed #b9b9ff", borderRadius: 12, padding: "50px 20px", textAlign: "center", background: "#fafaff" }}
-        >
-          <p style={{ fontSize: 18, margin: 0 }}>Drag and drop PDF files here</p>
-          <p style={hint}>You can add several PDFs and arrange all their pages together (max 20 MB each)</p>
-          <button className="org-tool" onClick={() => fileInput.current.click()}
-            style={{ background: "#4f46e5", color: "#fff", border: "none", padding: "10px 22px" }}>
-            Choose PDF files
-          </button>
-        </div>
-        <input ref={fileInput} type="file" accept=".pdf" multiple hidden
-          onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+        <FileDrop accept=".pdf" multiple onFiles={(f) => addFiles(f)} hint="You can add several PDFs and arrange all their pages together (max 20 MB each)" />
         {busy && <p>{busy}</p>}
         {error && <p style={{ color: "red" }}>{error}</p>}
       </div>

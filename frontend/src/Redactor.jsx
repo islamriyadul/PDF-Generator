@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import FileDrop from "./components/FileDrop";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const MAX_FILE = 20 * 1024 * 1024;
@@ -27,7 +28,6 @@ export default function Redactor() {
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
   const counter = useRef(0);
-  const fileInput = useRef(null);
   const drawing = useRef(null);
 
   useEffect(() => {
@@ -145,15 +145,7 @@ export default function Redactor() {
   if (!file) {
     return (
       <div>
-        <div onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => { e.preventDefault(); loadPdf(e.dataTransfer.files[0]); }}
-          style={{ border: "2px dashed #b9b9ff", borderRadius: 12, padding: "50px 20px", textAlign: "center", background: "#fafaff" }}>
-          <p style={{ fontSize: 18, margin: 0 }}>Drag and drop a PDF here</p>
-          <p style={{ color: "#666" }}>Max 20 MB and 30 pages</p>
-          <button style={primary} onClick={() => fileInput.current.click()}>Choose PDF file</button>
-        </div>
-        <input ref={fileInput} type="file" accept=".pdf" hidden
-          onChange={(e) => { loadPdf(e.target.files[0]); e.target.value = ""; }} />
+        <FileDrop accept=".pdf" onFiles={(f) => loadPdf(f[0])} hint="Max 20 MB and 30 pages" />
         {busy && <p>{busy}</p>}
         {error && <p style={{ color: "red" }}>{error}</p>}
       </div>
