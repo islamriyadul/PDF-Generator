@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, Route, Routes, useParams } from "react-router-dom";
+import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
+import HomePage from "./pages/Home";
 import Organizer from "./Organizer";
 import SignPdf from "./SignPdf";
 import Comparer from "./Comparer";
@@ -8,9 +11,8 @@ import Cropper from "./Cropper";
 import EditPdf from "./EditPdf";
 import FormFiller from "./FormFiller";
 import Scanner from "./Scanner";
-const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
-const CATEGORIES = ["All", "Convert", "Organize", "Optimize", "Security", "Edit"];
+const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 const IMAGE_PDF_FIELDS = [
   { name: "size", label: "Page size", type: "select", default: "a4", options: [
@@ -38,32 +40,33 @@ const DPI_FIELD = [
   { name: "dpi", label: "Quality", type: "select", default: "150", unit: " DPI", options: ["72", "150", "200"] },
 ];
 
+// Tool pages. The home page cards link to these ids.
 const TOOLS = [
   // ---- Convert ----
-  { id: "word-to-pdf", cat: "Convert", label: "Word → PDF", desc: "Turn .docx files into PDF", endpoint: "/convert/word-to-pdf", accept: ".docx,.doc", out: ".pdf" },
-  { id: "powerpoint-to-pdf", cat: "Convert", label: "PowerPoint → PDF", desc: "Turn slides into PDF", endpoint: "/convert/powerpoint-to-pdf", accept: ".pptx,.ppt", out: ".pdf" },
-  { id: "excel-to-pdf", cat: "Convert", label: "Excel → PDF", desc: "Turn spreadsheets into PDF", endpoint: "/convert/excel-to-pdf", accept: ".xlsx,.xls", out: ".pdf" },
-  { id: "html-to-pdf", cat: "Convert", label: "HTML → PDF", desc: "Turn an HTML file into PDF", endpoint: "/convert/html-to-pdf", accept: ".html,.htm", out: ".pdf" },
-  { id: "jpg-to-pdf", cat: "Convert", label: "JPG → PDF", desc: "Turn JPG images into PDF",
-    endpoint: "/convert/jpg-to-pdf", accept: ".jpg,.jpeg", out: ".pdf", multiple: true, name: "images", fields: IMAGE_PDF_FIELDS },
-  { id: "png-to-pdf", cat: "Convert", label: "PNG → PDF", desc: "Turn PNG images into PDF",
-    endpoint: "/convert/png-to-pdf", accept: ".png", out: ".pdf", multiple: true, name: "images", fields: IMAGE_PDF_FIELDS },
-  { id: "pdf-to-word", cat: "Convert", label: "PDF → Word", desc: "Edit your PDF in Word", endpoint: "/convert/pdf-to-word", accept: ".pdf", out: ".docx" },
-  { id: "pdf-to-excel", cat: "Convert", label: "PDF → Excel", desc: "Pull tables out of a PDF", endpoint: "/convert/pdf-to-excel", accept: ".pdf", out: ".xlsx" },
+  { id: "word-to-pdf", label: "Word → PDF", desc: "Turn .docx files into PDF", endpoint: "/convert/word-to-pdf", accept: ".docx,.doc", out: ".pdf" },
+  { id: "powerpoint-to-pdf", label: "PowerPoint → PDF", desc: "Turn slides into PDF", endpoint: "/convert/powerpoint-to-pdf", accept: ".pptx,.ppt", out: ".pdf" },
+  { id: "excel-to-pdf", label: "Excel → PDF", desc: "Turn spreadsheets into PDF", endpoint: "/convert/excel-to-pdf", accept: ".xlsx,.xls", out: ".pdf" },
+  { id: "html-to-pdf", label: "HTML → PDF", desc: "Turn an HTML file into PDF", endpoint: "/convert/html-to-pdf", accept: ".html,.htm", out: ".pdf" },
+  { id: "jpg-to-pdf", label: "JPG → PDF", desc: "Turn JPG images into PDF",
+    endpoint: "/tools/image-to-pdf", accept: ".jpg,.jpeg", out: ".pdf", multiple: true, name: "images", fields: IMAGE_PDF_FIELDS },
+  { id: "png-to-pdf", label: "PNG → PDF", desc: "Turn PNG images into PDF",
+    endpoint: "/tools/image-to-pdf", accept: ".png", out: ".pdf", multiple: true, name: "images", fields: IMAGE_PDF_FIELDS },
+  { id: "pdf-to-word", label: "PDF → Word", desc: "Edit your PDF in Word", endpoint: "/convert/pdf-to-word", accept: ".pdf", out: ".docx" },
+  { id: "pdf-to-excel", label: "PDF → Excel", desc: "Pull tables out of a PDF", endpoint: "/convert/pdf-to-excel", accept: ".pdf", out: ".xlsx" },
   {
-    id: "pdf-to-powerpoint", cat: "Convert", label: "PDF → PowerPoint", desc: "Turn pages into slides",
+    id: "pdf-to-powerpoint", label: "PDF → PowerPoint", desc: "Turn pages into slides",
     endpoint: "/convert/pdf-to-powerpoint", accept: ".pdf", out: ".pptx",
     fields: [{ name: "mode", label: "Output type", type: "select", default: "image", options: [
       { value: "image", label: "Looks identical (not editable)" },
       { value: "editable", label: "Editable (text boxes, shapes, tables)" },
     ] }],
   },
-  { id: "pdf-to-jpg", cat: "Convert", label: "PDF → JPG", desc: "Save each page as a JPG image",
+  { id: "pdf-to-jpg", label: "PDF → JPG", desc: "Save each page as a JPG image",
     endpoint: "/convert/pdf-to-jpg", accept: ".pdf", out: ".jpg", fields: DPI_FIELD },
-  { id: "pdf-to-png", cat: "Convert", label: "PDF → PNG", desc: "Save each page as a sharp PNG image",
+  { id: "pdf-to-png", label: "PDF → PNG", desc: "Save each page as a sharp PNG image",
     endpoint: "/convert/pdf-to-png", accept: ".pdf", out: ".png", fields: DPI_FIELD },
   {
-    id: "pdf-to-pdfa", cat: "Convert", label: "PDF → PDF/A", desc: "Archive-ready PDF", suffix: "_pdfa",
+    id: "pdf-to-pdfa", label: "PDF → PDF/A", desc: "Archive-ready PDF", suffix: "_pdfa",
     endpoint: "/tools/pdf-to-pdfa", accept: ".pdf", out: ".pdf",
     fields: [{ name: "part", label: "PDF/A version", type: "select", default: "2", options: [
       { value: "2", label: "PDF/A-2b (recommended)" },
@@ -71,12 +74,13 @@ const TOOLS = [
       { value: "3", label: "PDF/A-3b (allows attachments)" },
     ] }],
   },
+  { id: "scan-to-pdf", label: "Scan to PDF", desc: "Turn camera shots or photos into a clean PDF", custom: "scan" },
 
   // ---- Organize ----
-  { id: "organize-pdf", cat: "Organize", label: "Organize PDF", desc: "Reorder, rotate, delete and add pages", custom: "organizer" },
-  { id: "merge-pdf", cat: "Organize", label: "Merge PDF", desc: "Combine PDFs into one", endpoint: "/tools/merge-pdf", accept: ".pdf", out: ".pdf", multiple: true, name: "merged" },
+  { id: "organize-pdf", label: "Organize PDF", desc: "Reorder, rotate, delete and add pages", custom: "organizer" },
+  { id: "merge-pdf", label: "Merge PDF", desc: "Combine PDFs into one", endpoint: "/tools/merge-pdf", accept: ".pdf", out: ".pdf", multiple: true, name: "merged" },
   {
-    id: "split-pdf", cat: "Organize", label: "Split PDF", desc: "Cut a PDF into several files", suffix: "_split",
+    id: "split-pdf", label: "Split PDF", desc: "Cut a PDF into several files", suffix: "_split",
     endpoint: "/tools/split-pdf", accept: ".pdf", out: ".zip",
     fields: [
       { name: "mode", label: "Split by", type: "select", default: "ranges", options: [
@@ -88,17 +92,17 @@ const TOOLS = [
     ],
   },
   {
-    id: "extract-pages", cat: "Organize", label: "Extract pages", desc: "Keep only the pages you pick", suffix: "_pages",
+    id: "extract-pages", label: "Extract pages", desc: "Keep only the pages you pick", suffix: "_pages",
     endpoint: "/tools/extract-pages", accept: ".pdf", out: ".pdf",
     fields: [{ name: "pages", label: "Pages", type: "text", placeholder: "e.g. 1-3,5", required: true }],
   },
   {
-    id: "remove-pages", cat: "Organize", label: "Remove pages", desc: "Delete pages you don't need", suffix: "_edited",
+    id: "remove-pages", label: "Remove pages", desc: "Delete pages you don't need", suffix: "_edited",
     endpoint: "/tools/remove-pages", accept: ".pdf", out: ".pdf",
     fields: [{ name: "pages", label: "Pages to remove", type: "text", placeholder: "e.g. 2,5-7", required: true }],
   },
   {
-    id: "rotate-pdf", cat: "Organize", label: "Rotate PDF", desc: "Turn pages clockwise", suffix: "_rotated",
+    id: "rotate-pdf", label: "Rotate PDF", desc: "Turn pages clockwise", suffix: "_rotated",
     endpoint: "/tools/rotate-pdf", accept: ".pdf", out: ".pdf",
     fields: [
       { name: "angle", label: "Rotate clockwise", type: "select", default: "90", unit: "°", options: ["90", "180", "270"] },
@@ -108,7 +112,7 @@ const TOOLS = [
 
   // ---- Optimize ----
   {
-    id: "compress-pdf", cat: "Optimize", label: "Compress PDF", desc: "Make the file smaller", suffix: "_compressed",
+    id: "compress-pdf", label: "Compress PDF", desc: "Make the file smaller", suffix: "_compressed",
     endpoint: "/tools/compress-pdf", accept: ".pdf", out: ".pdf",
     fields: [{ name: "level", label: "Compression", type: "select", default: "medium", options: [
       { value: "low", label: "Low (best quality)" },
@@ -117,33 +121,36 @@ const TOOLS = [
     ] }],
   },
   {
-    id: "ocr-pdf", cat: "Optimize", label: "OCR PDF", desc: "Make scanned PDFs searchable", suffix: "_ocr",
+    id: "ocr-pdf", label: "OCR PDF", desc: "Make scanned PDFs searchable", suffix: "_ocr",
     endpoint: "/tools/ocr-pdf", accept: ".pdf", out: ".pdf",
     fields: [{ name: "lang", label: "Document language", type: "select", default: "eng",
       optionsUrl: "/tools/ocr-languages", options: [{ value: "eng", label: "English" }] }],
   },
-  { id: "repair-pdf", cat: "Optimize", label: "Repair PDF", desc: "Fix a damaged PDF", suffix: "_repaired", endpoint: "/tools/repair-pdf", accept: ".pdf", out: ".pdf" },
+  { id: "repair-pdf", label: "Repair PDF", desc: "Fix a damaged PDF", suffix: "_repaired", endpoint: "/tools/repair-pdf", accept: ".pdf", out: ".pdf" },
 
   // ---- Security ----
   {
-    id: "protect-pdf", cat: "Security", label: "Protect PDF", desc: "Add a password", suffix: "_protected",
+    id: "protect-pdf", label: "Protect PDF", desc: "Add a password", suffix: "_protected",
     endpoint: "/tools/protect-pdf", accept: ".pdf", out: ".pdf",
     fields: [{ name: "password", label: "Set a password", type: "password", required: true }],
   },
   {
-    id: "unlock-pdf", cat: "Security", label: "Unlock PDF", desc: "Remove a password you know", suffix: "_unlocked",
+    id: "unlock-pdf", label: "Unlock PDF", desc: "Remove a password you know", suffix: "_unlocked",
     endpoint: "/tools/unlock-pdf", accept: ".pdf", out: ".pdf",
     fields: [{ name: "password", label: "Current password", type: "password", required: true }],
   },
-  { id: "redact-pdf", cat: "Security", label: "Redact PDF", desc: "Permanently black out sensitive text", custom: "redact" },
+  { id: "redact-pdf", label: "Redact PDF", desc: "Permanently black out sensitive text", custom: "redact" },
 
   // ---- Edit ----
-  { id: "sign-pdf", cat: "Edit", label: "Sign PDF", desc: "Draw, type or upload your signature", custom: "sign" },
-  { id: "compare-pdf", cat: "Edit", label: "Compare PDF", desc: "See what changed between two files", custom: "compare" },
-  { id: "crop-pdf", cat: "Edit", label: "Crop PDF", desc: "Trim margins or cut out an area", custom: "crop" },
-  { id: "edit-pdf", cat: "Edit", label: "Edit PDF", desc: "Add text, edit text, shapes and highlights", custom: "edit" },
+  { id: "sign-pdf", label: "Sign PDF", desc: "Draw, type or upload your signature", custom: "sign" },
+  { id: "compare-pdf", label: "Compare PDF", desc: "See what changed between two files", custom: "compare" },
+  { id: "crop-pdf", label: "Crop PDF", desc: "Trim margins or cut out an area", custom: "crop" },
+  { id: "edit-pdf", label: "Edit PDF", desc: "Add text, edit text, shapes and highlights", custom: "edit" },
+  { id: "fill-pdf-form", label: "Fill PDF form", desc: "Fill in the fields of a PDF form", custom: "fillform" },
+  { id: "flatten-pdf", label: "Flatten PDF form", desc: "Lock form answers into the page", suffix: "_flattened",
+    endpoint: "/tools/flatten-pdf", accept: ".pdf", out: ".pdf" },
   {
-    id: "add-page-numbers", cat: "Edit", label: "Add page numbers", desc: "Number the pages of your PDF", suffix: "_numbered",
+    id: "add-page-numbers", label: "Add page numbers", desc: "Number the pages of your PDF", suffix: "_numbered",
     endpoint: "/tools/add-page-numbers", accept: ".pdf", out: ".pdf",
     fields: [
       { name: "position", label: "Position", type: "select", default: "bc", options: [
@@ -167,9 +174,8 @@ const TOOLS = [
       { name: "pages", label: "Only these pages (leave empty for all)", type: "text", placeholder: "e.g. 2-10" },
     ],
   },
-
   {
-    id: "add-watermark", cat: "Edit", label: "Add watermark", desc: "Stamp text across your pages", suffix: "_watermarked",
+    id: "add-watermark", label: "Add watermark", desc: "Stamp text across your pages", suffix: "_watermarked",
     endpoint: "/tools/add-watermark", accept: ".pdf", out: ".pdf",
     fields: [
       { name: "text", label: "Watermark text", type: "text", placeholder: "e.g. CONFIDENTIAL", required: true },
@@ -192,59 +198,10 @@ const TOOLS = [
       { name: "pages", label: "Only these pages (leave empty for all)", type: "text", placeholder: "e.g. 1-3,5" },
     ],
   },
-  { id: "fill-pdf-form", cat: "Edit", label: "Fill PDF form", desc: "Fill in the fields of a PDF form", custom: "fillform" },
-  { id: "flatten-pdf", cat: "Edit", label: "Flatten PDF form", desc: "Lock form answers into the page", suffix: "_flattened",
-  endpoint: "/tools/flatten-pdf", accept: ".pdf", out: ".pdf" },
-  { id: "scan-to-pdf", cat: "Convert", label: "Scan to PDF", desc: "Turn camera shots or photos into a clean PDF", custom: "scan" },
 ];
 
 const initialValues = (tool) =>
   Object.fromEntries((tool.fields || []).map((f) => [f.name, f.default || ""]));
-
-/* ---------------- Home page ---------------- */
-function Home() {
-  const [cat, setCat] = useState("All");
-  const [query, setQuery] = useState("");
-  const shown = TOOLS.filter(
-    (t) =>
-      (cat === "All" || t.cat === cat) &&
-      (t.label + " " + t.desc).toLowerCase().includes(query.toLowerCase())
-  );
-
-  return (
-    <div style={{ maxWidth: 1000, margin: "0 auto", padding: "0 16px" }}>
-      <h1 style={{ textAlign: "center" }}>Every PDF tool you need</h1>
-      <p style={{ textAlign: "center", color: "#666" }}>
-        Files are deleted from the server right after processing.
-      </p>
-      <input
-        placeholder="Search tools..."
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        style={{ display: "block", margin: "16px auto", padding: 10, width: "100%", maxWidth: 420 }}
-      />
-      <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginBottom: 20 }}>
-        {CATEGORIES.map((c) => (
-          <button key={c} onClick={() => setCat(c)}
-            style={{ padding: "6px 14px", borderRadius: 20, border: "1px solid #ccc", cursor: "pointer",
-              background: c === cat ? "#4f46e5" : "#fff", color: c === cat ? "#fff" : "#222" }}>
-            {c}
-          </button>
-        ))}
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 14 }}>
-        {shown.map((t) => (
-          <Link key={t.id} to={`/${t.id}`}
-            style={{ border: "1px solid #e2e2e8", borderRadius: 12, padding: 16, textDecoration: "none", color: "inherit", background: "#fff" }}>
-            <div style={{ fontWeight: 600, marginBottom: 6 }}>{t.label}</div>
-            <div style={{ fontSize: 14, color: "#666" }}>{t.desc}</div>
-          </Link>
-        ))}
-        {!shown.length && <p>No tools found.</p>}
-      </div>
-    </div>
-  );
-}
 
 /* ---------------- Generic tool form ---------------- */
 function ToolForm({ tool }) {
@@ -283,7 +240,7 @@ function ToolForm({ tool }) {
       const base = tool.name || files[0].name.replace(/\.[^.]+$/, "") + (tool.suffix || "");
       const ext =
         ["pdf-to-jpg", "pdf-to-png"].includes(tool.id) ? (blob.type.includes("zip") ? ".zip" : tool.out)
-        : ["jpg-to-pdf", "png-to-pdf"].includes(tool.id) ? (values.separate === "true" ? ".zip" : ".pdf")
+        : tool.endpoint === "/tools/image-to-pdf" ? (values.separate === "true" ? ".zip" : ".pdf")
         : tool.out;
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -358,7 +315,11 @@ function ToolPage() {
     );
   }
 
-  const CUSTOM = { organizer: <Organizer />, sign: <SignPdf />, compare: <Comparer />, redact: <Redactor />, crop: <Cropper />, edit: <EditPdf />, fillform: <FormFiller />, scan: <Scanner /> };
+  const CUSTOM = {
+    organizer: <Organizer />, sign: <SignPdf />, compare: <Comparer />, redact: <Redactor />,
+    crop: <Cropper />, edit: <EditPdf />, fillform: <FormFiller />, scan: <Scanner />,
+  };
+
   return (
     <div style={{ maxWidth: tool.custom ? 1100 : 560, margin: "30px auto", padding: "0 16px" }}>
       <Link to="/">← All tools</Link>
@@ -373,15 +334,12 @@ function ToolPage() {
 export default function App() {
   return (
     <div style={{ fontFamily: "sans-serif" }}>
-      <nav style={{ padding: "14px 20px", borderBottom: "1px solid #eee" }}>
-        <Link to="/" style={{ fontWeight: 700, fontSize: 18, textDecoration: "none", color: "#4f46e5" }}>
-          Pdf Generator
-        </Link>
-      </nav>
+      <Navbar />
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<HomePage />} />
         <Route path="/:toolId" element={<ToolPage />} />
       </Routes>
+      <Footer />
     </div>
   );
 }
