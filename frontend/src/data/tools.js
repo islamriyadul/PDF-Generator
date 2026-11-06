@@ -41,7 +41,7 @@ export const STEPS = [
 // The design leaves this area empty. These points match what the app really does today.
 export const TRUST_POINTS = [
   { title: "Files are deleted after processing", text: "Documents are removed from the server as soon as your result is ready." },
-  { title: "Scans stay on your phone", text: "The scanner works on your device, so your pages are never uploaded." },
+  { title: "Free to use", text: "All tools are free. Open a tool, add your file and download the result." },
   { title: "No account needed", text: "Open a tool, add your file and download the result." },
 ];
 
@@ -103,7 +103,6 @@ export const TOOLS = [
   { title: "Translate PDF", desc: "Translate PDF documents effortlessly with AI-powered accuracy and multilingual support.", icon: "translate", color: BLUE, group: "AI tools" },
 
   { title: "Chat with PDF", desc: "Ask questions about your documents and get relevant, AI-powered answers instantly", icon: "AI", color: BLUE, group: "AI tools" },
-  { title: "PDF Scanner", desc: "Convert scanned documents and images into clear, shareable PDF files", icon: "scanner", color: BLUE, to: "scan-to-pdf", group: "Edit and sign" },
 ];
 
 export const GROUP_ORDER = ["Edit and sign", "Convert", "Organize", "Optimize", "Security", "AI tools"];

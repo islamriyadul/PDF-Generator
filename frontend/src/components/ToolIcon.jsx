@@ -44,7 +44,6 @@ const GLYPHS = {
   export: <path d="M12 15V4M8 8l4-4 4 4M5 14v6h14v-6" />,
   list: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
   translate: label("文A", 7.5),
-  scanner: <><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4" /><path d="M4 12h16" /></>,
   html: label("</>", 8),
   W: label("W", 10), X: label("X", 10), P: label("P", 10),
   PDF: label("PDF", 6.5), JPG: label("JPG", 6.5), OCR: label("OCR", 6.5),

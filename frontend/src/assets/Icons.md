@@ -41,7 +41,6 @@ An icon you do not export keeps the drawn fallback, so you can add them a few at
 | AI PDF Summarizer | ai-pdf-summarizer.svg |
 | Translate PDF | translate-pdf.svg |
 | Chat with PDF | chat-with-pdf.svg |
-| PDF Scanner | pdf-scanner.svg |
 
 ## Exporting from Figma
 

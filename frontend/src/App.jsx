@@ -10,7 +10,6 @@ import Redactor from "./Redactor";
 import Cropper from "./Cropper";
 import EditPdf from "./EditPdf";
 import FormFiller from "./FormFiller";
-import Scanner from "./Scanner";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
@@ -74,7 +73,6 @@ const TOOLS = [
       { value: "3", label: "PDF/A-3b (allows attachments)" },
     ] }],
   },
-  { id: "scan-to-pdf", label: "Scan to PDF", desc: "Turn camera shots or photos into a clean PDF", custom: "scan" },
 
   // ---- Organize ----
   { id: "organize-pdf", label: "Organize PDF", desc: "Reorder, rotate, delete and add pages", custom: "organizer" },
@@ -317,7 +315,7 @@ function ToolPage() {
 
   const CUSTOM = {
     organizer: <Organizer />, sign: <SignPdf />, compare: <Comparer />, redact: <Redactor />,
-    crop: <Cropper />, edit: <EditPdf />, fillform: <FormFiller />, scan: <Scanner />,
+    crop: <Cropper />, edit: <EditPdf />, fillform: <FormFiller />,
   };
 
   return (
