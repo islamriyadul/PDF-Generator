@@ -1,0 +1,50 @@
+/* Mega menus: Edit, Convert and All Tools. Loaded by Navbar.jsx after home.css. */
+
+.bp-dd--center { position: static; }               /* All Tools spans the whole header bar */
+
+.bp-mega { position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; padding: 18px 16px 20px; background: #fff;
+  border: 1px solid var(--bp-line); border-radius: 12px; box-shadow: 0 12px 32px rgba(20, 20, 50, .12);
+  width: max-content; max-width: calc(100vw - 32px); }
+/* All Tools: full width with a 24px space on each side */
+.bp-dd--center .bp-mega { left: 0; right: 0; margin: 4px auto 0; top: 100%; width: min(1560px, calc(100% - 48px)); max-width: none; padding: 22px 28px 24px; }
+
+.bp-mega-grid { display: grid; grid-template-columns: repeat(var(--cols), auto); column-gap: 22px; align-items: start; }
+.bp-mega--all .bp-mega-grid { grid-template-columns: repeat(7, auto); justify-content: space-between; column-gap: 12px; }
+.bp-mega .bp-dd-col { min-width: auto; }
+.bp-mega .bp-dd-title { padding: 0 8px 10px; font-size: .8rem; font-weight: 500; color: var(--bp-muted); white-space: nowrap; }
+
+.bp-mega .bp-menu-item { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 8px; border-radius: 8px;
+  font-size: .92rem; font-weight: 600; color: var(--bp-ink); text-decoration: none; white-space: nowrap; }
+.bp-mega .bp-menu-item .bp-icon { flex: 0 0 20px; width: 20px; height: 20px; object-fit: contain; }
+.bp-mega a.bp-menu-item:hover { background: #f1f1f7; }
+.bp-mega .bp-menu-item--soon { cursor: default; }
+.bp-mega .bp-menu-item--soon .bp-icon, .bp-mega .bp-menu-item--soon .bp-mi-label { opacity: .55; }
+.bp-mega .bp-menu-item--soon em { margin-left: 4px; font-style: normal; font-weight: 500; font-size: .68rem; color: #7c8190;
+  border: 1px solid var(--bp-line); border-radius: 999px; padding: 1px 6px; }
+
+/* All Tools, 7 columns: on mid-size screens the "Soon" badge is hidden so every column fits (the item stays dimmed) */
+.bp-mega--all .bp-menu-item--soon em { display: none; }
+@media (min-width: 1640px) { .bp-mega--all .bp-menu-item--soon em { display: inline; } }
+
+/* under 1340px wide: All Tools wraps into 4 columns (badges back on) */
+@media (max-width: 1339px) {
+  .bp-mega--all .bp-menu-item--soon em { display: inline; }
+  .bp-mega--all .bp-mega-grid { grid-template-columns: repeat(4, 1fr); row-gap: 26px; }
+}
+/* phones: one column, inside the mobile menu */
+@media (max-width: 860px) {
+  .bp-mega--all .bp-menu-item--soon em { display: inline; }
+  .bp-mega, .bp-dd--center .bp-mega { position: static; transform: none; width: auto; max-width: none; box-shadow: none;
+    border: 0; padding: 0 0 6px 8px; margin: 0; }
+  .bp-mega-grid, .bp-mega--all .bp-mega-grid { grid-template-columns: 1fr; row-gap: 12px; }
+}
+
+/* chevron turns upside down while its menu is open */
+.bp-dd-btn svg { transition: transform .18s ease; }
+.bp-dd-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.bp-dd-btn[aria-expanded="true"] { background: #f1f1f7; }
+
+/* invisible strip so the mouse does not lose the menu when it crosses the small gap */
+.bp-mega::before { content: ""; position: absolute; left: 0; right: 0; top: -16px; height: 16px; }
+@media (max-width: 860px) { .bp-mega::before { display: none; } }
+@media (prefers-reduced-motion: reduce) { .bp-dd-btn svg { transition: none; } }

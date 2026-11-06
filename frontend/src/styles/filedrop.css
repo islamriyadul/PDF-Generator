@@ -1,0 +1,37 @@
+/* File select area for the tool pages. Classes start with fd- */
+.fd-zone { --fd-red: #e94f4f; --fd-red-dark: #d63f3f;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  min-height: clamp(320px, 62vh, 640px); padding: 32px 16px; background: #f2f3f8; border-radius: 14px;
+  border: 2px dashed transparent; font-family: var(--bp-font, "Inter Variable", Inter, system-ui, "Segoe UI", Roboto, Arial, sans-serif); color: #111318; }
+.fd-zone--over { background: #eaebf6; border-color: var(--fd-red); }
+.fd-zone--compact { min-height: 220px; flex: 1 1 320px; }
+
+.fd-btn { width: min(540px, 90%); padding: clamp(18px, 3vw, 34px) 20px; border: 0; border-radius: 10px; cursor: pointer;
+  background: var(--fd-red); color: #fff; font: inherit; font-size: clamp(1.5rem, 3.4vw, 2.6rem); font-weight: 400; line-height: 1.2; }
+.fd-btn:hover { background: var(--fd-red-dark); }
+.fd-btn:focus-visible { outline: 3px solid #4f46e5; outline-offset: 3px; }
+.fd-zone--compact .fd-btn { width: min(320px, 90%); padding: 16px 12px; font-size: 1.3rem; }
+
+.fd-or { margin: 18px 0 0; font-size: clamp(1.05rem, 1.6vw, 1.35rem); }
+.fd-zone--compact .fd-or { font-size: 1rem; margin-top: 12px; }
+.fd-name { margin: 12px 0 0; font-weight: 600; word-break: break-all; }
+.fd-hint { margin: 10px 0 0; font-size: .9rem; color: #5f6472; }
+.fd-problem { margin: 12px 0 0; color: #c4182b; font-size: .95rem; }
+
+/* after a file is chosen (generic tools) */
+.fd-card { max-width: 560px; margin: 0 auto; text-align: left; padding: 24px; background: #f2f3f8; border-radius: 14px;
+  font-family: var(--bp-font, "Inter Variable", Inter, system-ui, "Segoe UI", Roboto, Arial, sans-serif); color: #111318; }
+.fd-files { list-style: none; margin: 0 0 8px; padding: 0; }
+.fd-files li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #e3e3ee; }
+.fd-files .fd-fname { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.fd-files .fd-fsize { color: #5f6472; font-size: .88rem; white-space: nowrap; }
+.fd-link { border: 0; background: none; padding: 4px 6px; font: inherit; font-size: .9rem; color: #4f46e5; cursor: pointer; text-decoration: underline; }
+.fd-field { display: block; margin-top: 16px; font-weight: 600; }
+.fd-field select, .fd-field input { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; font: inherit; font-weight: 400;
+  border: 1px solid #d5d6e3; border-radius: 8px; background: #fff; }
+.fd-field input[type="color"] { height: 42px; padding: 4px; }
+.fd-run { display: block; width: 100%; margin-top: 22px; padding: 16px; border: 0; border-radius: 10px; background: #e94f4f; color: #fff;
+  font: inherit; font-size: 1.2rem; cursor: pointer; }
+.fd-run:hover:not(:disabled) { background: #d63f3f; }
+.fd-run:disabled { background: #e9b4b4; cursor: not-allowed; }
+.fd-error { margin: 14px 0 0; color: #c4182b; }
