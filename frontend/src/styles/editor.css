@@ -1,0 +1,204 @@
+/* Edit PDF editor: toolbar, page area, dialogs and Pages panel. Classes start with ep- */
+.ep-root { --ep-accent: #6c63ff; --ep-accent-soft: #ecebff; --ep-line: #d8cfd1; --ep-rose: #cdb3b9; --ep-bg: #f9f9fc;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 1; display: flex; flex-direction: column; background: var(--ep-bg);
+  font-family: var(--bp-font, "Inter Variable", Inter, system-ui, "Segoe UI", Roboto, Arial, sans-serif); color: #111318; }
+
+/* ----- toolbar: sizes are in em, so the whole bar scales with the screen (16px at 1440 px wide, like the design) ----- */
+.ep-bar { font-size: clamp(10px, 1.1111vw, 17px); display: flex; flex-wrap: wrap; align-items: stretch; min-height: 8.6em; padding: 0 .3em;
+  background: #fff; border-bottom: 1px solid #a9d3d8; }
+.ep-group { position: relative; display: flex; flex-direction: column; justify-content: center; gap: .5em; padding: .3em .5em; box-sizing: border-box; flex: 0 0 auto; border-right: 1px solid var(--ep-line); }
+.ep-g1 { width: 9.5em; align-items: center; }
+.ep-g2 { width: 10.4em; align-items: center; }
+.ep-gfont { width: 29em; align-items: center; }
+.ep-galign { width: 11.4em; align-items: center; }
+.ep-g5 { width: 10.3em; align-items: center; }
+.ep-bar > .ep-spacer { flex: 1 1 .5em; }
+.ep-right { display: flex; flex-direction: column; justify-content: center; gap: .9em; padding: .3em .2em .3em .7em; width: 18.2em; box-sizing: border-box; }
+.ep-row { display: flex; align-items: center; gap: .25em; }
+.ep-row2 { margin-top: .1em; }
+.ep-end { justify-content: flex-end; }
+.ep-label { text-align: center; font-size: .95em; color: #555; line-height: 1; }
+
+.ep-g1 .ep-grid2 { display: grid; grid-template-columns: repeat(2, 3.6em); grid-auto-rows: 4em; align-items: center; justify-items: center; }
+.ep-g2 .ep-grid2 { display: grid; grid-template-columns: repeat(2, 4.7em); grid-template-rows: 4.2em 3em; align-items: center; justify-items: center; }
+.ep-g5 .ep-grid3 { display: grid; grid-template-columns: repeat(3, 3em); grid-auto-rows: 2.9em; align-items: center; justify-items: center; }
+.ep-span2 { grid-column: span 2; justify-self: stretch; margin-left: .3em; }
+
+.ep-b { display: inline-flex; align-items: center; justify-content: center; gap: .1em; min-width: 2.4em; height: 2.6em; padding: 0 .2em;
+  border: 1px solid transparent; border-radius: .45em; background: transparent; color: #111; font: inherit; cursor: pointer; }
+.ep-b:hover:not(:disabled) { background: #f0f1f7; }
+.ep-b:disabled { opacity: .35; cursor: not-allowed; }
+.ep-b.is-on { background: var(--ep-accent-soft); border-color: transparent; color: #111; }
+.ep-boxed { border-color: var(--ep-rose); border-radius: .3em; min-width: 2.4em; height: 1.9em; }
+.ep-round { border-radius: .6em; min-width: 2.9em; }
+.ep-b:focus-visible, .ep-big:focus-visible, .ep-mi:focus-visible, .ep-download:focus-visible, .ep-share:focus-visible, .ep-thumb:focus-visible,
+.ep-sel:focus-visible, .ep-num:focus-visible, .ep-caret:focus-visible, .ep-add:focus-visible { outline: 2px solid var(--ep-accent); outline-offset: 2px; }
+.ep-gl { font-size: 1.35em; min-width: 1.9em; }
+.ep-bold { font-weight: 700; }
+.ep-ital { font-style: italic; font-family: Georgia, serif; }
+.ep-und { text-decoration: underline; }
+.ep-str { text-decoration: line-through; }
+.ep-acolor { position: relative; gap: .15em; padding: 0 .2em; min-width: 2.6em; }
+.ep-acolor input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.ep-a { font-size: 1.5em; font-weight: 500; line-height: 1; border-bottom: .12em solid #111827; padding: 0 .05em; }
+.ep-glyph { font-size: 1.3em; color: #333; padding: 0 .2em; user-select: none; }
+.ep-serif { font-family: Georgia, "Times New Roman", serif; font-size: 1.8em; line-height: 1; }
+.ep-va { font-size: 1.1em; font-weight: 700; text-decoration: underline; letter-spacing: -.5px; }
+.ep-brush { position: relative; display: inline-flex; }
+/* small solid arrow like the design */
+.ep-tri { align-self: flex-end; width: 0; height: 0; margin: 0 0 .5em .1em; border-left: .3em solid transparent; border-right: .3em solid transparent; border-top: .42em solid currentColor; }
+.ep-brush i { position: absolute; left: .25em; right: .25em; bottom: -.12em; height: .2em; border-radius: .1em; }
+
+.ep-big { display: inline-flex; flex-direction: column; align-items: center; gap: .15em; padding: .25em .3em; border: 1px solid transparent;
+  border-radius: .5em; background: transparent; color: #111; font: inherit; font-size: .95em; cursor: pointer; }
+.ep-big:hover { background: #f0f1f7; }
+.ep-big.is-on { background: var(--ep-accent-soft); border-color: var(--ep-accent); color: #4338ca; }
+
+/* fixed size, it does not grow with the screen */
+.ep-swatch { position: relative; display: inline-block; width: 24px; height: 20px; border-radius: 3px; overflow: hidden; cursor: pointer; }
+.ep-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.ep-swatch span { position: absolute; inset: 0; }
+
+.ep-sel, .ep-num { height: 2.15em; padding: 0 .5em; border: 1px solid var(--ep-rose); border-radius: .35em; background: #fff; font: inherit; font-size: 1em; color: #111; }
+.ep-fam { width: 12.75em; border-color: #555; border-radius: .4em; padding-left: 1.4em; }
+.ep-small { width: 4.5em; }
+.ep-zoom { width: 5.9em; font-size: .85em; }
+.ep-num { width: 3.6em; height: 100%; border: 0; border-radius: 0; background: transparent; text-align: center; -moz-appearance: textfield; appearance: textfield; }
+.ep-num::-webkit-outer-spin-button, .ep-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.ep-combo { display: inline-flex; align-items: stretch; height: 2.15em; border: 1px solid #555; border-radius: .4em; background: #fff; }
+.ep-caret { display: inline-flex; align-items: center; justify-content: center; height: 2.15em; padding: 0 .1em; border: 0; background: none; color: #222; cursor: pointer; }
+.ep-caret-in { display: inline-flex; align-items: center; justify-content: center; width: 1.8em; padding: 0; border: 0; border-left: 1px solid #555; border-radius: 0 .35em .35em 0; background: transparent; color: #111; cursor: pointer; }
+.ep-caret-in:hover { background: #f0f1f7; }
+.ep-split { display: inline-flex; align-items: center; }
+.ep-split > .ep-caret { margin-left: -.5em; align-self: flex-end; height: 1.4em; }
+
+.ep-menu-wrap { position: relative; }
+.ep-menu { position: absolute; left: 0; top: calc(100% + .4em); z-index: 40; min-width: 12.5em; padding: .5em; background: #fff; border: 1px solid #e4e4ee;
+  border-radius: .6em; box-shadow: 0 .8em 1.8em rgba(20, 20, 50, .16); font-size: 1em; }
+.ep-menu-big { min-width: 15em; padding: .8em .6em; }
+.ep-menu-big .ep-mi { height: 2.9em; font-size: 1.1em; gap: .8em; }
+.ep-menu-narrow { min-width: 4.5em; max-height: 18em; overflow-y: auto; }
+.ep-menu-pad { display: flex; flex-direction: column; gap: .8em; padding: .9em; min-width: 14em; }
+.ep-check { display: flex; align-items: center; gap: .5em; font-size: .95em; }
+.ep-f2 { display: flex; flex-direction: column; gap: .3em; font-size: .9em; color: #555; }
+.ep-colorbig { width: 100%; height: 2.6em; padding: 2px; border: 1px solid #d5d6e3; border-radius: .4em; background: #fff; cursor: pointer; }
+.ep-mi { display: flex; align-items: center; gap: .75em; width: 100%; height: 2.4em; padding: 0 .7em; border: 0; border-radius: .5em; background: none;
+  font: inherit; font-size: .95em; color: #111; text-align: left; cursor: pointer; white-space: nowrap; }
+.ep-mi:hover { background: #f1f1f7; }
+.ep-search { left: auto; right: 0; min-width: 17em; display: flex; flex-direction: column; gap: .6em; padding: .8em; }
+.ep-search-row { display: flex; align-items: center; gap: .3em; font-size: .9em; color: #555; }
+
+.ep-share { height: 3em; min-width: 5.8em; padding: 0 1em; border: 0; border-radius: .6em; background: #000; color: #fff; font: inherit; font-size: 1.1em; font-weight: 500; cursor: pointer; }
+.ep-share:hover:not(:disabled) { background: #222; }
+.ep-download { display: inline-flex; align-items: center; justify-content: center; min-width: 8.8em; height: 3em; padding: 0 1em; border: 0; border-radius: .6em;
+  background: #6d63f5; color: #fff; font: inherit; font-size: 1.1em; font-weight: 500; cursor: pointer; }
+.ep-download:hover:not(:disabled) { background: #5b52f0; }
+.ep-share:disabled, .ep-download:disabled { opacity: .7; cursor: progress; }
+
+.ep-hint { display: flex; align-items: center; gap: 16px; padding: 3px 14px; font-size: .82rem; color: #5f6472; background: #fff; border-bottom: 1px solid #ececf4; }
+.ep-hint-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.ep-wmtag { color: #4338ca; }
+
+/* ----- pages area ----- */
+.ep-body { flex: 1 1 auto; min-height: 0; display: flex; position: relative; }
+.ep-scroll { flex: 1 1 auto; min-width: 0; overflow: auto; padding: 22px 16px 60px; }
+.ep-scroll.is-hand { cursor: grab; }
+.ep-pages { display: flex; flex-direction: column; align-items: flex-start; width: max-content; min-width: 100%; }
+.ep-pages > div { margin: 0 auto 26px; }
+.ep-pageno { margin: 0 0 6px; font-size: .8rem; color: #6b7080; }
+.ep-line { position: absolute; background: rgba(79, 70, 229, .08); outline: 1px dashed rgba(79, 70, 229, .55); cursor: text; }
+.ep-line:hover { background: rgba(79, 70, 229, .22); }
+.ep-hit { position: absolute; pointer-events: none; background: rgba(255, 213, 0, .35); outline: 1px solid rgba(200, 150, 0, .6); }
+.ep-hit.is-on { background: rgba(255, 140, 0, .45); outline: 2px solid #e67700; }
+.ep-croplayer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ep-wm { position: absolute; left: 50%; top: 50%; white-space: nowrap; font-family: Arial, Helvetica, sans-serif; font-weight: 700; pointer-events: none; }
+.ep-notepop { position: absolute; left: 0; top: calc(100% + 6px); z-index: 5; width: 230px; padding: 6px; background: #fff; border: 1px solid #c79a00; border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .2); }
+.ep-notepop textarea { width: 100%; box-sizing: border-box; border: 0; outline: none; resize: vertical; font: inherit; font-size: .9rem; }
+
+/* ----- pages panel ----- */
+.ep-panel { flex: 0 0 clamp(250px, 27vw, 400px); display: flex; flex-direction: column; min-height: 0; background: #fff; border-left: 1px solid #ecd9de; }
+.ep-panel-head { display: flex; flex-direction: column; align-items: flex-start; padding: 8px 12px 0; }
+.ep-panel-head h2 { margin: 6px 0 6px 6px; font-size: 1.25rem; font-weight: 500; }
+.ep-pager { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 0 10px; font-size: .95rem; }
+.ep-thumbs { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 4px 8px 24px; }
+.ep-thumbrow { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ep-thumbline { display: flex; align-items: flex-start; gap: 8px; }
+.ep-thumb { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px; border: 2px solid transparent; border-radius: 8px; background: none; font: inherit; font-size: .9rem; cursor: pointer; }
+.ep-thumbimg { position: relative; display: block; width: clamp(130px, 12.5vw, 180px); container-type: inline-size; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); overflow: hidden; }
+.ep-thumb.is-on { border-color: var(--ep-accent); }
+.ep-pgact { display: flex; flex-direction: column; gap: 2px; padding: 4px; margin-top: 10px; border: 1px solid #cdb3b9; border-radius: 10px; background: #fff; }
+.ep-add { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid #cdb3b9; border-radius: 50%; background: #fff; cursor: pointer; }
+.ep-add:hover { background: #f0f1f7; }
+
+/* ----- dialogs, messages ----- */
+.ep-modal-back { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 18, 30, .45); }
+.ep-modal { width: min(620px, 100%); max-height: 100%; overflow: auto; padding: 22px; background: #fff; border-radius: 14px; box-shadow: 0 20px 50px rgba(0, 0, 0, .3); }
+.ep-modal h2 { margin: 0 0 14px; font-size: 1.25rem; font-weight: 600; }
+.ep-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.ep-tabs button { padding: 7px 18px; border: 1px solid #d5d6e3; border-radius: 999px; background: #fff; font: inherit; cursor: pointer; }
+.ep-tabs button.is-on, .ep-fonts button.is-on { border-color: var(--ep-accent); background: var(--ep-accent-soft); }
+.ep-pad { display: block; width: 100%; aspect-ratio: 3 / 1; border: 1px dashed #9aa0b5; border-radius: 10px; background: #fafafc; touch-action: none; cursor: crosshair; }
+.ep-text { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #d5d6e3; border-radius: 8px; font: inherit; background: #fff; }
+.ep-fonts { display: grid; gap: 8px; margin-top: 10px; }
+.ep-fonts button { padding: 8px 12px; border: 1px solid #d5d6e3; border-radius: 8px; background: #fff; font-size: 1.7rem; text-align: left; cursor: pointer; }
+.ep-f { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: .88rem; color: #5f6472; }
+.ep-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ep-note { margin: 0 0 10px; font-size: .85rem; color: #5f6472; }
+.ep-modal-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.ep-ink { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: #5f6472; }
+.ep-ink input { width: 34px; height: 30px; padding: 0; border: 1px solid #d5d6e3; border-radius: 6px; }
+.ep-cancel, .ep-ok { height: 40px; padding: 0 20px; border-radius: 8px; font: inherit; cursor: pointer; }
+.ep-cancel { border: 1px solid #d5d6e3; background: #fff; }
+.ep-ok { border: 0; background: var(--ep-accent); color: #fff; }
+.ep-ok:disabled { opacity: .5; cursor: not-allowed; }
+.ep-link2 { border: 0; background: none; padding: 4px 6px; font: inherit; font-size: .88rem; color: #4338ca; text-decoration: underline; cursor: pointer; }
+
+.ep-toast { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 10px;
+  background: #1f2937; color: #fff; font-size: .92rem; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); z-index: 30; }
+.ep-toast.is-error { background: #b42318; }
+.ep-link { margin-left: 12px; border: 0; background: none; color: #fff; font: inherit; text-decoration: underline; cursor: pointer; }
+
+@media (max-width: 900px) { .ep-panel { position: absolute; right: 0; top: 0; bottom: 0; z-index: 10; box-shadow: -8px 0 24px rgba(0, 0, 0, .12); } }
+@media (prefers-reduced-motion: no-preference) { .ep-b, .ep-big { transition: background .12s; } }
+
+/* ----- e-Sign page: signing fields on the left and the "Choose One" dialog ----- */
+.ep-side { flex: 0 0 clamp(250px, 24.3vw, 350px); box-sizing: border-box; display: flex; flex-direction: column; gap: 1.1em; padding: 1.3em .85em 1.5em;
+  font-size: clamp(10px, 1.1111vw, 17px); background: #fff; border-right: 1px solid #d9d9e3; overflow-y: auto; }
+.ep-me { display: flex; align-items: center; gap: .7em; margin: 0 0 .7em .3em; padding: .2em; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.ep-me svg { flex: 0 0 2.1em; width: 2.1em; height: 2.1em; color: #222; }
+.ep-me b { display: block; font-size: 1.2em; font-weight: 500; }
+.ep-me small { display: block; margin-top: .15em; font-size: 1.05em; color: #333; }
+.ep-field { position: relative; display: flex; align-items: stretch; min-height: 4.7em; border: 1px solid #1b1b1b; border-left: 0; border-radius: .3em; background: #fff; }
+.ep-field::before { content: ""; position: absolute; left: 0; top: -1px; bottom: -1px; width: .4em; background: #3b6ad6; border-radius: .3em 0 0 .3em; }
+.ep-field.is-on { border-color: var(--ep-accent); box-shadow: 0 0 0 2px var(--ep-accent-soft); background: #fbfbff; }
+.ep-field-main { flex: 1; display: flex; align-items: center; gap: .6em; padding: 0 .4em 0 1em; border: 0; background: none; font: inherit; font-size: 1.75em; text-align: center; cursor: pointer; }
+.ep-fi { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 1.45em; width: 1.45em; height: 1.45em; margin-left: .3em; border-radius: .12em; background: #1db6e1; color: #fff; }
+.ep-fi svg { width: 78%; height: 78%; }
+.ep-ab { font-size: .7em; font-weight: 500; }
+.ep-tt { font-family: Georgia, serif; font-size: .95em; font-weight: 700; }
+.ep-fl { flex: 1; font-size: .92em; }
+.ep-field-edit { display: inline-flex; align-items: center; justify-content: center; width: 2.6em; border: 0; background: none; color: #111; cursor: pointer; }
+.ep-field-edit:hover { background: #f1f1f7; }
+.ep-finish { margin-top: 3.2em; height: 4.9em; border: 0; border-radius: .4em; background: #e5262b; color: #fff; font: inherit; font-size: 1.85em; cursor: pointer; }
+.ep-finish:hover:not(:disabled) { background: #cf1f24; }
+.ep-finish:disabled { opacity: .7; cursor: progress; }
+.ep-field-main:focus-visible, .ep-field-edit:focus-visible, .ep-finish:focus-visible, .ep-me:focus-visible, .ep-choose-row button:focus-visible { outline: 2px solid var(--ep-accent); outline-offset: 2px; }
+
+.ep-choose-back { background: rgba(255, 255, 255, .55); }
+.ep-choose { display: flex; flex-direction: column; align-items: center; gap: 2.4em; box-sizing: border-box; width: min(890px, 94vw); min-height: min(588px, 80vh); padding: 2.6em 1.5em 2em;
+  background: #fff; border: 1px solid #cfcfd8; box-shadow: 0 10px 40px rgba(0, 0, 0, .12); }
+.ep-choose h2 { margin: 0; font-size: clamp(1.4rem, 2vw, 1.75rem); font-weight: 500; }
+.ep-choose-row { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(24px, 9vw, 190px); margin-top: clamp(24px, 8vh, 80px); }
+.ep-choose-row button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35em; min-width: 203px; min-height: 80px; padding: 12px 18px;
+  border: 1px solid #111; border-radius: 2px; background: #fff; font: inherit; font-size: 1.3rem; cursor: pointer; }
+.ep-choose-row button:hover { background: #f4f4fb; }
+.ep-choose-row small { font-size: .8rem; color: #666; }
+.ep-choose-note { max-width: 560px; margin: 0; text-align: center; font-size: 1.05rem; line-height: 1.5; color: #333; }
+
+@media (max-width: 900px) {
+  .ep-body { flex-direction: column; }
+  .ep-side { flex: none; flex-direction: row; flex-wrap: wrap; align-items: center; width: 100%; padding: .8em; border-right: 0; border-bottom: 1px solid #d9d9e3; font-size: 12px; }
+  .ep-me { flex: 1 1 100%; margin: 0; }
+  .ep-field { flex: 1 1 40%; }
+  .ep-finish { flex: 1 1 100%; margin-top: .4em; height: 3.4em; }
+}

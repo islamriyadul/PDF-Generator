@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Route, Routes, useParams } from "react-router-dom";
+import { Link, Route, Routes, useLocation, useParams } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import FileDrop from "./components/FileDrop";
@@ -263,6 +263,7 @@ function ToolForm({ tool }) {
 
   return (
     <div className="fd-card">
+      <h2 className="fd-title">{tool.label}</h2>
       <ul className="fd-files">
         {files.map((f, i) => (
           <li key={f.name + i}>
@@ -331,10 +332,7 @@ function ToolPage() {
   };
 
   return (
-    <div style={{ maxWidth: tool.custom ? 1100 : 1280, margin: "30px auto", padding: "0 16px", textAlign: tool.custom ? "left" : "center" }}>
-      <Link to="/">← All tools</Link>
-      <h1 style={{ marginBottom: 4 }}>{tool.label}</h1>
-      <p style={{ color: "#666", marginTop: 0 }}>{tool.desc}</p>
+    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "24px 24px 32px" }}>
       {tool.custom ? CUSTOM[tool.custom] : <ToolForm key={tool.id} tool={tool} />}
     </div>
   );
@@ -342,6 +340,7 @@ function ToolPage() {
 
 /* ---------------- App ---------------- */
 export default function App() {
+  const { pathname } = useLocation();
   return (
     <div style={{ fontFamily: "sans-serif" }}>
       <Navbar />
@@ -349,7 +348,7 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/:toolId" element={<ToolPage />} />
       </Routes>
-      <Footer />
+      {pathname === "/" && <Footer />}
     </div>
   );
 }
