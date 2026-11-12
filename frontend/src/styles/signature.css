@@ -1,0 +1,69 @@
+/* Signature and initials window. Classes start with sg- */
+.sg { position: relative; box-sizing: border-box; width: min(880px, 100%); max-height: 100%; overflow: auto; padding: 34px 40px 24px; background: #fff; border-radius: 10px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .3); overflow-x: hidden; font-family: var(--bp-font, "Inter Variable", Inter, system-ui, "Segoe UI", Roboto, Arial, sans-serif); color: #111; }
+/* every box includes its border in its width, so nothing sticks out sideways */
+.sg *, .sg *::before, .sg *::after { box-sizing: border-box; }
+.sg-x { position: absolute; right: 14px; top: 10px; width: 34px; height: 34px; border: 0; border-radius: 6px; background: none; font-size: 26px; line-height: 1; color: #444; cursor: pointer; }
+.sg-x:hover { background: #f1f1f7; }
+
+.sg-top { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+.sg-name { display: flex; flex-direction: column; gap: 8px; width: min(410px, 100%); font-size: 17px; }
+.sg-name input { box-sizing: border-box; width: 100%; height: 46px; margin: 0; padding: 0 12px; border: 1px solid #1a1a1a; border-radius: 2px; background: #fff; font: inherit; font-size: 17px; color: #111; }
+.sg-name input:focus { outline: 2px solid #6c63ff; outline-offset: 1px; }
+.sg-style { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 18px 0 12px; border: 1px solid #1a1a1a; border-radius: 999px; background: #fff; font: inherit; font-size: 17px; cursor: pointer; }
+.sg-style i { width: 20px; height: 20px; border-radius: 50%; }
+.sg-style svg { margin-left: 8px; }
+.sg-style:hover { background: #f7f7fb; }
+
+.sg-pop { position: absolute; left: 460px; top: 0; z-index: 5; box-sizing: border-box; width: 210px; padding: 10px 10px 14px; background: #fff; border: 1px solid #1a1a1a; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .15); }
+.sg-pop b { display: block; margin: 0 0 8px 2px; font-size: 14px; font-weight: 500; }
+.sg-dots { display: flex; justify-content: space-around; padding: 4px 6px 10px; }
+.sg-dots button { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
+.sg-dots button.is-on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #6c63ff; }
+.sg-pop hr { margin: 0 -10px 10px; border: 0; border-top: 1px solid #b9a5ab; }
+.sg-samp { display: block; width: 100%; height: 42px; margin: 0 0 8px; padding: 0 8px; overflow: hidden; border: 1px solid #1a1a1a; border-radius: 2px; background: #fff; font-size: 22px; line-height: 40px; text-align: center; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
+.sg-samp:hover { background: #f7f7fb; }
+.sg-samp.is-on { border-color: #6c63ff; box-shadow: 0 0 0 2px #ecebff; }
+
+.sg-tabs { display: grid; grid-template-columns: repeat(3, 1fr); margin: 34px 0 10px; }
+.sg-tabs button { justify-self: center; padding: 4px 4px 6px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; font-size: 19px; color: #111; cursor: pointer; }
+.sg-tabs button.is-on { border-bottom-color: #6c63ff; }
+.sg-tabs button:hover { color: #4338ca; }
+
+.sg-area { position: relative; aspect-ratio: 1.9 / 1; max-height: 46vh; width: 100%; margin: 0 auto; overflow: hidden; border: 1px solid #d9bcc0; border-radius: 8px; background: #f4f5f8; }
+.sg-area canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sg-area canvas[hidden] { display: none; }
+.sg-pad { cursor: crosshair; touch-action: none; }
+.sg-line { position: absolute; left: 8.2%; right: 8.2%; top: 60%; height: 0; border-top: 1px solid #b9a5ab; pointer-events: none; }
+.sg-empty, .sg-hint { position: absolute; left: 0; right: 0; top: 34%; text-align: center; font-size: 15px; color: #8a8f9f; pointer-events: none; }
+.sg-up { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.sg-up--center { top: 50%; transform: translateY(-50%); }
+.sg-up--bottom { bottom: 5%; }
+.sg-up button { height: 40px; padding: 0 20px; border: 1px solid #1a1a1a; border-radius: 4px; background: #fff; font: inherit; font-size: 16px; cursor: pointer; }
+.sg-up button:hover { background: #f7f7fb; }
+.sg-up label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #444; }
+
+.sg-foot { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.sg-msg { flex: 1; min-height: 1.2em; font-size: 14px; color: #c4182b; }
+.sg-link { border: 0; background: none; font: inherit; font-size: 15px; color: #4338ca; text-decoration: underline; cursor: pointer; }
+.sg-cancel, .sg-ok { height: 42px; padding: 0 22px; border-radius: 6px; font: inherit; font-size: 16px; cursor: pointer; }
+.sg-cancel { border: 1px solid #cfd0dd; background: #fff; }
+.sg-ok { border: 0; background: #6c63ff; color: #fff; }
+.sg-ok:hover { background: #5b52f0; }
+.sg-x:focus-visible, .sg-style:focus-visible, .sg-tabs button:focus-visible, .sg-samp:focus-visible, .sg-dots button:focus-visible, .sg-up button:focus-visible,
+.sg-cancel:focus-visible, .sg-ok:focus-visible, .sg-link:focus-visible { outline: 2px solid #6c63ff; outline-offset: 2px; }
+
+/* short screens: tighter spacing so the whole window fits without scrolling */
+@media (max-height: 760px) {
+  .sg { padding: 22px 36px 16px; }
+  .sg-top { gap: 14px; }
+  .sg-tabs { margin: 18px 0 8px; }
+  .sg-area { max-height: 38vh; }
+  .sg-foot { margin-top: 12px; }
+}
+@media (max-width: 760px) {
+  .sg { padding: 28px 16px 16px; }
+  .sg-pop { left: 0; top: calc(100% + 6px); }
+  .sg-tabs { margin-top: 22px; }
+  .sg-tabs button { font-size: 16px; }
+}

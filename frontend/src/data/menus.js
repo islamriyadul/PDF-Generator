@@ -50,7 +50,7 @@ const SECURITY = [
   I("Redact PDF", "redact-pdf"),
 ];
 
-const ESIGN = [I("Request e-Signature")];
+const ESIGN = [I("Request e-Signature", "e-sign")];
 
 const AI = [
   I("Translate PDF"),

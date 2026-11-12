@@ -103,7 +103,7 @@ export default function Navbar() {
           <Link className="bp-nav-link" to="/compress-pdf">Compress</Link>
           {dropdown("edit", "Edit", EDIT_MENU)}
           {dropdown("convert", "Convert", CONVERT_MENU)}
-          <Link className="bp-nav-link" to="/sign-pdf">e-Sign</Link>
+          <Link className="bp-nav-link" to="/e-sign">e-Sign</Link>
           {dropdown("all", "All Tools", ALL_MENU, true)}
 
           <div className="bp-account">

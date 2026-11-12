@@ -144,6 +144,7 @@ const TOOLS = [
   { id: "sign-pdf", label: "Sign PDF", desc: "Draw, type or upload your signature", custom: "sign" },
   { id: "compare-pdf", label: "Compare PDF", desc: "See what changed between two files", custom: "compare" },
   { id: "crop-pdf", label: "Crop PDF", desc: "Trim margins or cut out an area", custom: "crop" },
+  { id: "e-sign", label: "e-Sign", desc: "Sign a PDF yourself", custom: "esign" },
   { id: "edit-pdf", label: "Edit PDF", desc: "Add text, edit text, shapes and highlights", custom: "edit" },
   { id: "fill-pdf-form", label: "Fill PDF form", desc: "Fill in the fields of a PDF form", custom: "fillform" },
   { id: "flatten-pdf", label: "Flatten PDF form", desc: "Lock form answers into the page", suffix: "_flattened",
@@ -328,7 +329,7 @@ function ToolPage() {
 
   const CUSTOM = {
     organizer: <Organizer />, sign: <SignPdf />, compare: <Comparer />, redact: <Redactor />,
-    crop: <Cropper />, edit: <EditPdf />, fillform: <FormFiller />,
+    crop: <Cropper />, edit: <EditPdf />, esign: <EditPdf mode="sign" />, fillform: <FormFiller />,
   };
 
   return (

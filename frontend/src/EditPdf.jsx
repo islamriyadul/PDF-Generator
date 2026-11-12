@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import FileDrop from "./components/FileDrop";
+import SignatureDialog from "./components/SignatureDialog";
 import "./styles/editor.css";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -32,6 +34,7 @@ const SHAPE_TOOLS = ["rect", "ellipse", "line", "arrow", "check", "cross"];
 const SVG_TYPES = ["line", "draw", "arrow", "check", "cross"];
 const SHAPE_MENU = [["rect", "Rectangle"], ["ellipse", "Ellipse"], ["line", "Line"], ["arrow", "Arrow"], ["check", "Checkmark"], ["cross", "Cross"]];
 const ZOOMS = [50, 75, 100, 125, 150, 200];
+const stepZoom = (z, dir) => (dir > 0 ? ZOOMS.find((n) => n > z) ?? z : [...ZOOMS].reverse().find((n) => n < z) ?? z);
 const SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72];
 const LHS = [1, 1.15, 1.2, 1.5, 2, 2.5];
 const HSS = [0.8, 0.9, 1, 1.1, 1.2, 1.5, 2];
@@ -203,106 +206,9 @@ const FIELD_ICON = {
   name: <span className="ep-tt">T</span>,
   date: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 6h14v14H5zM5 10h14M9 4v4M15 4v4M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01"/></svg>,
 };
-const toBlob = (canvas) => new Promise((res) => canvas.toBlob(res, "image/png"));
-async function trimmedPng(canvas) {
-  const ctx = canvas.getContext("2d");
-  const { width, height } = canvas;
-  const d = ctx.getImageData(0, 0, width, height).data;
-  let x0 = width, y0 = height, x1 = -1, y1 = -1;
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    if (d[(y * width + x) * 4 + 3] > 8) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  }
-  if (x1 < 0) return null;
-  const pad = 6, w = x1 - x0 + 1 + pad * 2, h = y1 - y0 + 1 + pad * 2;
-  const out = document.createElement("canvas");
-  out.width = w; out.height = h;
-  out.getContext("2d").drawImage(canvas, x0 - pad, y0 - pad, w, h, 0, 0, w, h);
-  return { blob: await toBlob(out), ar: w / h };
-}
-
-function SignDialog({ onDone, onClose, title = "Add your signature", placeholder = "Type your name" }) {
-  const [tab, setTab] = useState("draw");
-  const [typed, setTyped] = useState("");
-  const [fontIdx, setFontIdx] = useState(0);
-  const [ink, setInk] = useState("#111827");
-  const pad = useRef(null);
-  const down = useRef(false);
-  const FONTS = ["'Brush Script MT', 'Segoe Script', cursive", "'Segoe Script', 'Lucida Handwriting', cursive", "'Lucida Handwriting', cursive", "cursive"];
-
-  const pos = (e) => {
-    const r = pad.current.getBoundingClientRect();
-    return [((e.clientX - r.left) / r.width) * pad.current.width, ((e.clientY - r.top) / r.height) * pad.current.height];
-  };
-  const start = (e) => {
-    down.current = true;
-    pad.current.setPointerCapture(e.pointerId);
-    const ctx = pad.current.getContext("2d");
-    const [x, y] = pos(e);
-    ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.lineJoin = "round";
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 0.01, y); ctx.stroke();
-  };
-  const move = (e) => {
-    if (!down.current) return;
-    const ctx = pad.current.getContext("2d");
-    const [x, y] = pos(e);
-    ctx.lineTo(x, y); ctx.stroke();
-  };
-  const clear = () => pad.current.getContext("2d").clearRect(0, 0, pad.current.width, pad.current.height);
-
-  const finish = async () => {
-    let canvas = pad.current;
-    if (tab === "type") {
-      if (!typed.trim()) return;
-      canvas = document.createElement("canvas");
-      canvas.width = 900; canvas.height = 240;
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = ink; ctx.font = `110px ${FONTS[fontIdx]}`; ctx.textBaseline = "middle";
-      ctx.fillText(typed, 30, 120, 840);
-    }
-    const png = await trimmedPng(canvas);
-    if (png) onDone(png);
-  };
-
-  return (
-    <div className="ep-modal-back" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="ep-modal" role="dialog" aria-label={title}>
-        <h2>{title}</h2>
-        <div className="ep-tabs">
-          <button type="button" className={tab === "draw" ? "is-on" : ""} onClick={() => setTab("draw")}>Draw</button>
-          <button type="button" className={tab === "type" ? "is-on" : ""} onClick={() => setTab("type")}>Type</button>
-        </div>
-        {tab === "draw" ? (
-          <canvas ref={pad} width={900} height={300} className="ep-pad" onPointerDown={start} onPointerMove={move}
-            onPointerUp={() => (down.current = false)} />
-        ) : (
-          <div>
-            <input className="ep-text" autoFocus placeholder={placeholder} value={typed} onChange={(e) => setTyped(e.target.value)} />
-            <div className="ep-fonts">
-              {FONTS.map((f, i) => (
-                <button type="button" key={i} className={i === fontIdx ? "is-on" : ""} style={{ fontFamily: f }} onClick={() => setFontIdx(i)}>
-                  {typed || "Your name"}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="ep-modal-row">
-          <label className="ep-ink">Ink
-            <input type="color" value={ink} onChange={(e) => setInk(e.target.value)} />
-          </label>
-          {tab === "draw" && <button type="button" className="ep-link2" onClick={clear}>Clear</button>}
-          <span style={{ flex: 1 }} />
-          <button type="button" className="ep-cancel" onClick={onClose}>Cancel</button>
-          <button type="button" className="ep-ok" onClick={finish}>Add to page</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function DetailsDialog({ initial, onSave, onClose }) {
   const [d, setD] = useState(initial);
-  return (
+  return createPortal(
     <div className="ep-modal-back" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="ep-modal" role="dialog" aria-label="Your details">
         <h2>Your details</h2>
@@ -319,14 +225,15 @@ function DetailsDialog({ initial, onSave, onClose }) {
           <button type="button" className="ep-ok" disabled={!d.name.trim()} onClick={() => onSave({ name: d.name.trim(), email: d.email.trim() })}>Save</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
 function WatermarkDialog({ initial, onSave, onRemove, onClose }) {
   const [w, setW] = useState(initial || { text: "CONFIDENTIAL", size: 60, color: "#888888", opacity: 30, angle: 45, layout: "center", position: "over" });
   const set = (ch) => setW((v) => ({ ...v, ...ch }));
-  return (
+  return createPortal(
     <div className="ep-modal-back" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="ep-modal" role="dialog" aria-label="Watermark">
         <h2>Watermark</h2>
@@ -371,7 +278,8 @@ function WatermarkDialog({ initial, onSave, onRemove, onClose }) {
           <button type="button" className="ep-ok" disabled={!w.text.trim()} onClick={() => onSave({ ...w, text: w.text.trim() })}>Apply</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -498,6 +406,11 @@ export default function EditPdf({ mode = "edit" }) {
       setFile(f);
       setPages(data.pages.map((p, i) => ({ ...p, id: ++pidc.current, src: i, rot: 0 })));
       setItems([]); setPast([]); setFuture([]); setSelected(null); setCurrent(0); setWm(null); setQ(""); setSignMode(null); setPlacing(null);
+      setZoom(100);
+      setTimeout(() => {               // fit the page to the free width, so there is no sideways scrolling
+        const sc = scroller.current;
+        if (sc) setZoom(clamp(Math.floor(((sc.clientWidth - 40) / PAGE_BASE) * 20) * 5, 50, 100));
+      }, 150);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -643,6 +556,12 @@ export default function EditPdf({ mode = "edit" }) {
     try { localStorage.setItem("bp_sign_me", JSON.stringify(d)); } catch { /* storage is optional */ }
     setDialog("");
     if (afterDetails) { setAfterDetails(false); setPlacing("name"); }
+  };
+  const rememberName = (n) => {            // the Name field uses the name typed in the signature window, if none was saved yet
+    if (!n || me.name.trim()) return;
+    const d = { ...me, name: n };
+    setMe(d);
+    try { localStorage.setItem("bp_sign_me", JSON.stringify(d)); } catch { /* storage is optional */ }
   };
   const finishSign = async () => {
     if (!items.some((i) => i.type === "image" || i.type === "text")) return setError("Place your signature or another field on the page first");
@@ -1248,7 +1167,7 @@ export default function EditPdf({ mode = "edit" }) {
               )}
             </div>
             <select className="ep-sel ep-zoom ep-span2" aria-label="Zoom" value={zoom} onChange={(e) => setZoom(+e.target.value)}>
-              {ZOOMS.map((z) => <option key={z} value={z}>{z}%</option>)}
+              {(ZOOMS.includes(zoom) ? ZOOMS : [...ZOOMS, zoom].sort((a, b) => a - b)).map((z) => <option key={z} value={z}>{z}%</option>)}
             </select>
           </div>
         </div>
@@ -1261,8 +1180,8 @@ export default function EditPdf({ mode = "edit" }) {
             <button type="button" className="ep-download" onClick={save} disabled={!!busy}>{busy ? busy : "Download"}</button>
           </div>
           <div className="ep-row ep-end">
-            {iconBtn("zoomin", "Zoom in", () => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)]), { boxed: true })}
-            {iconBtn("zoomout", "Zoom out", () => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)]), { boxed: true })}
+            {iconBtn("zoomin", "Zoom in", () => setZoom(stepZoom(zoom, 1)), { boxed: true })}
+            {iconBtn("zoomout", "Zoom out", () => setZoom(stepZoom(zoom, -1)), { boxed: true })}
             {iconBtn("undo", "Undo (Ctrl+Z)", undo, { boxed: true, disabled: !past.length })}
             {iconBtn("redo", "Redo (Ctrl+Y)", redo, { boxed: true, disabled: !future.length })}
             <div className="ep-menu-wrap">
@@ -1417,11 +1336,11 @@ export default function EditPdf({ mode = "edit" }) {
       <input ref={imgInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden
         onChange={(e) => { pickImage(e.target.files[0]); e.target.value = ""; }} />
 
-      {dialog === "sign" && <SignDialog onClose={() => setDialog("")} onDone={(png) => { setDialog(""); addImageItem(png.blob, png.ar, 0.25); }} />}
-      {dialog === "sig-new" && <SignDialog title="Add your signature" onClose={() => setDialog("")} onDone={(png) => saveField("signature", png)} />}
-      {dialog === "ini-new" && <SignDialog title="Add your initials" placeholder="Type your initials" onClose={() => setDialog("")} onDone={(png) => saveField("initials", png)} />}
+      {dialog === "sign" && <SignatureDialog kind="signature" initialName={me.name} onClose={() => setDialog("")} onDone={(png, n) => { rememberName(n); setDialog(""); addImageItem(png.blob, png.ar, 0.25); }} />}
+      {dialog === "sig-new" && <SignatureDialog kind="signature" initialName={me.name} onClose={() => setDialog("")} onDone={(png, n) => { rememberName(n); saveField("signature", png); }} />}
+      {dialog === "ini-new" && <SignatureDialog kind="initials" initialName={me.name} onClose={() => setDialog("")} onDone={(png, n) => { rememberName(n); saveField("initials", png); }} />}
       {dialog === "details" && <DetailsDialog initial={me} onClose={() => { setDialog(""); setAfterDetails(false); }} onSave={saveDetails} />}
-      {mode === "sign" && signMode !== "you" && (
+      {mode === "sign" && signMode !== "you" && createPortal(
         <div className="ep-modal-back ep-choose-back">
           <div className="ep-choose" role="dialog" aria-label="Choose one">
             <h2>Choose One</h2>
@@ -1443,7 +1362,8 @@ export default function EditPdf({ mode = "edit" }) {
               </>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
       {dialog === "wm" && (
         <WatermarkDialog initial={wm} onClose={() => setDialog("")}

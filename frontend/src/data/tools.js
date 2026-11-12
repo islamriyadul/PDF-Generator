@@ -79,7 +79,7 @@ export const TOOLS = [
   { title: "Convert to PDF", desc: "Convert documents, images, and supported file formats into PDF documents with consistent formatting.", icon: "convert", color: RED, group: "Convert" },
 
   { title: "Fill & Sign", desc: "Fill PDF fields and complete documents with your signature.", icon: "forms", color: SLATE, to: "fill-pdf-form", group: "Edit and sign", menu: "edit" },
-  { title: "Request e-Signature", desc: "Send documents for secure electronic signatures and streamline approvals.", icon: "mail", color: SLATE, group: "Edit and sign" },
+  { title: "Request e-Signature", desc: "Send documents for secure electronic signatures and streamline approvals.", icon: "mail", color: SLATE, to: "e-sign", group: "Edit and sign" },
   { title: "Add a Signature", desc: "Place your signature on any PDF with precision and ease.", icon: "sign", color: SLATE, to: "sign-pdf", group: "Edit and sign", menu: "edit" },
 
   { title: "OCR PDF", desc: "Convert scanned PDFs into searchable documents with accurate text recognition.", icon: "OCR", color: RED, to: "ocr-pdf", group: "Optimize" },
