@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import FileDrop from "./components/FileDrop";
+import ToolResult from "./toolflow/ToolResult";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const MAX_FILE = 20 * 1024 * 1024;
@@ -116,21 +117,8 @@ export default function Cropper() {
 
   if (result) {
     return (
-      <div style={{ textAlign: "center", padding: "30px 0" }}>
-        <div style={{ fontSize: 44, color: "#16a34a" }}>✓</div>
-        <h2>Your cropped PDF is ready</h2>
-        <a href={result.url} download={result.name}
-          style={{ display: "inline-block", padding: "10px 24px", background: "#4f46e5", color: "#fff", borderRadius: 8, textDecoration: "none" }}>
-          Download PDF
-        </a>
-        <p>
-          <button style={btn} onClick={() => setResult(null)}>Keep editing</button>{" "}
-          <button style={btn} onClick={reset}>Crop another file</button>
-        </p>
-        <p style={{ color: "#666", fontSize: 14, maxWidth: 460, margin: "0 auto" }}>
-          Cropping hides the outside area but doesn't delete it. For sensitive content, use Redact PDF.
-        </p>
-      </div>
+      <ToolResult bleed title="Crop PDF" message="Your PDF has been successfully cropped." note={"Cropping hides the outside area but does not delete it. For sensitive content, use Redact PDF."} file={result} onBack={() => setResult(null)}
+        actions={[{ label: "Keep editing", onClick: () => setResult(null) }, { label: "Crop another file", onClick: reset }]} />
     );
   }
 
@@ -195,7 +183,7 @@ export default function Cropper() {
           onClick={() => setBox({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 })}>Reset area</button>
         <hr style={{ margin: "12px 0", border: "none", borderTop: "1px solid #eee" }} />
         <button style={{ ...primary, width: "100%" }} onClick={save} disabled={!!busy}>
-          {busy || "Crop & Download"}
+          {busy || "Crop PDF"}
         </button>
         <button style={{ ...btn, width: "100%", marginTop: 8 }} onClick={reset}>Start over</button>
         <p style={{ color: "#888", fontSize: 12 }}>

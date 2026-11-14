@@ -7,6 +7,7 @@ from pdf2docx import Converter
 from app.core.config import MAX_SIZE
 from app.services import files as fs
 from app.services import pdf_ops
+from app.services import pdf_tools
 from app.services.html_pdf import html_to_pdf
 from app.services.office import office_to_pdf
 
@@ -15,12 +16,33 @@ router = APIRouter(prefix="/convert", tags=["convert"])
 
 # ---------------- PDF -> Word ----------------
 @router.post("/pdf-to-word")
-def pdf_to_word(background: BackgroundTasks, file: UploadFile = File(...)):
+def pdf_to_word(
+    background: BackgroundTasks,
+    file: UploadFile = File(...),
+    mode: str = Form("basic"),
+    lang: str = Form("eng"),
+):
+    if mode not in ("basic", "ocr"):
+        raise HTTPException(400, "Unknown mode")
     job_dir, src = fs.save_upload(file, ".pdf")
     background.add_task(fs.cleanup, job_dir)
+    source = src
+    if mode == "ocr":  # scanned PDF: read the text first, then convert
+        requested = lang.split("+")
+        installed = set(pdf_tools.list_ocr_langs())
+        if not (1 <= len(requested) <= 3) or any(l not in installed for l in requested):
+            raise HTTPException(400, "Unsupported language")
+        ocr_out = job_dir / "ocr.pdf"
+        try:
+            pdf_tools.ocr_pdf(src, lang, ocr_out)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        except Exception as e:
+            raise HTTPException(500, f"OCR failed: {e}")
+        source = ocr_out
     out = job_dir / "output.docx"
     try:
-        cv = Converter(str(src))
+        cv = Converter(str(source))
         cv.convert(str(out))
         cv.close()
     except Exception as e:

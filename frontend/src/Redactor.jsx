@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import FileDrop from "./components/FileDrop";
+import ToolResult from "./toolflow/ToolResult";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const MAX_FILE = 20 * 1024 * 1024;
@@ -123,22 +124,8 @@ export default function Redactor() {
 
   if (result) {
     return (
-      <div style={{ textAlign: "center", padding: "30px 0" }}>
-        <div style={{ fontSize: 44, color: "#16a34a" }}>✓</div>
-        <h2>Your redacted PDF is ready</h2>
-        <a href={result.url} download={result.name}
-          style={{ display: "inline-block", padding: "10px 24px", background: "#4f46e5", color: "#fff", borderRadius: 8, textDecoration: "none" }}>
-          Download PDF
-        </a>
-        <p>
-          <button style={btn} onClick={() => setResult(null)}>Keep editing</button>{" "}
-          <button style={btn} onClick={reset}>Redact another file</button>
-        </p>
-        <p style={{ color: "#666", fontSize: 14, maxWidth: 460, margin: "0 auto" }}>
-          Open the result and check it before sharing: try to select and search for the removed text.
-          Redaction is permanent in the new file, and your original is not changed.
-        </p>
-      </div>
+      <ToolResult bleed title="Redact PDF" message="The text you chose has been permanently removed from your PDF." note={"Open the result and check it before sharing: try to select and search for the removed text. Your original file is not changed."} file={result} onBack={() => setResult(null)}
+        actions={[{ label: "Keep editing", onClick: () => setResult(null) }, { label: "Redact another file", onClick: reset }]} />
     );
   }
 
@@ -208,7 +195,7 @@ export default function Redactor() {
         <hr style={{ margin: "12px 0", border: "none", borderTop: "1px solid #eee" }} />
         <div style={{ fontSize: 13, color: "#666", marginBottom: 8 }}>{boxes.length} box(es) drawn</div>
         <button style={{ ...primary, width: "100%" }} onClick={apply} disabled={!!busy}>
-          {busy || "Redact & Download"}
+          {busy || "Redact PDF"}
         </button>
         <button style={{ ...btn, width: "100%", marginTop: 8 }} onClick={reset}>Start over</button>
         {error && <p style={{ color: "red", fontSize: 14 }}>{error}</p>}

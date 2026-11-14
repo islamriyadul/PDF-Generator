@@ -1,5 +1,7 @@
+import base64
 from pathlib import Path
 
+import pymupdf
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
@@ -79,6 +81,32 @@ def image_to_pdf(
 
 
 # ---------------- OCR languages ----------------
+@router.post("/pdf-preview")
+def pdf_preview(background: BackgroundTasks, file: UploadFile = File(...)):
+    """First page of a PDF as a picture, for the preview next to the tool options."""
+    require_ext([file], (".pdf",))
+    job_dir, src = fs.save_upload(file, ".pdf")
+    background.add_task(fs.cleanup, job_dir)
+    try:
+        doc = pymupdf.open(src)
+    except Exception:
+        return {"ok": False, "reason": "damaged"}
+    try:
+        if doc.needs_pass:
+            return {"ok": False, "reason": "locked"}
+        if doc.page_count < 1:
+            return {"ok": False, "reason": "damaged"}
+        page = doc[0]
+        zoom = min(2.0, 640 / max(page.rect.width, 1))
+        pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
+        return {"ok": True, "pages": doc.page_count, "w": pix.width, "h": pix.height,
+                "image": base64.b64encode(pix.tobytes("jpeg", jpg_quality=80)).decode()}
+    except Exception:
+        return {"ok": False, "reason": "damaged"}
+    finally:
+        doc.close()
+
+
 @router.get("/ocr-languages")
 def ocr_languages():
     return pdf_tools.list_ocr_languages()

@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useLocation, useParams } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
-import FileDrop from "./components/FileDrop";
+import ToolFlow from "./toolflow/ToolFlow";
 import HomePage from "./pages/Home";
 import Organizer from "./Organizer";
 import SignPdf from "./SignPdf";
@@ -30,9 +29,9 @@ const IMAGE_PDF_FIELDS = [
     { value: "small", label: "Small" },
     { value: "big", label: "Big" },
   ] },
-  { name: "separate", label: "Output", type: "select", default: "false", options: [
-    { value: "false", label: "One PDF with all images" },
-    { value: "true", label: "One PDF per image (ZIP)" },
+  { name: "separate", label: "Output", type: "select", ui: "cards", default: "false", options: [
+    { value: "false", label: "One PDF", desc: "All images in one PDF file" },
+    { value: "true", label: "One PDF per image", desc: "Separate PDFs, packed in a ZIP file" },
   ] },
 ];
 
@@ -51,14 +50,25 @@ const TOOLS = [
     endpoint: "/tools/image-to-pdf", accept: ".jpg,.jpeg", out: ".pdf", multiple: true, name: "images", fields: IMAGE_PDF_FIELDS },
   { id: "png-to-pdf", label: "PNG → PDF", desc: "Turn PNG images into PDF",
     endpoint: "/tools/image-to-pdf", accept: ".png", out: ".pdf", multiple: true, name: "images", fields: IMAGE_PDF_FIELDS },
-  { id: "pdf-to-word", label: "PDF → Word", desc: "Edit your PDF in Word", endpoint: "/convert/pdf-to-word", accept: ".pdf", out: ".docx" },
+  {
+    id: "pdf-to-word", label: "PDF → Word", desc: "Edit your PDF in Word",
+    endpoint: "/convert/pdf-to-word", accept: ".pdf", out: ".docx",
+    fields: [
+      { name: "mode", label: "Conversion mode", type: "select", ui: "cards", default: "basic", options: [
+        { value: "basic", label: "Basic Mode", desc: "For normal PDFs that already contain text" },
+        { value: "ocr", label: "OCR Mode", desc: "For scanned PDFs and photos. Reads the text first, then converts", badge: "crown" },
+      ] },
+      { name: "lang", label: "Document language", type: "select", default: "eng", optionsUrl: "/tools/ocr-languages",
+        options: [{ value: "eng", label: "English" }], showIf: { mode: "ocr" } },
+    ],
+  },
   { id: "pdf-to-excel", label: "PDF → Excel", desc: "Pull tables out of a PDF", endpoint: "/convert/pdf-to-excel", accept: ".pdf", out: ".xlsx" },
   {
     id: "pdf-to-powerpoint", label: "PDF → PowerPoint", desc: "Turn pages into slides",
     endpoint: "/convert/pdf-to-powerpoint", accept: ".pdf", out: ".pptx",
-    fields: [{ name: "mode", label: "Output type", type: "select", default: "image", options: [
-      { value: "image", label: "Looks identical (not editable)" },
-      { value: "editable", label: "Editable (text boxes, shapes, tables)" },
+    fields: [{ name: "mode", label: "Output type", type: "select", ui: "cards", default: "image", options: [
+      { value: "image", label: "Looks identical", desc: "Every slide is a picture of the page (not editable)" },
+      { value: "editable", label: "Editable", desc: "Text boxes, shapes and tables you can change" },
     ] }],
   },
   { id: "pdf-to-jpg", label: "PDF → JPG", desc: "Save each page as a JPG image",
@@ -68,10 +78,10 @@ const TOOLS = [
   {
     id: "pdf-to-pdfa", label: "PDF → PDF/A", desc: "Archive-ready PDF", suffix: "_pdfa",
     endpoint: "/tools/pdf-to-pdfa", accept: ".pdf", out: ".pdf",
-    fields: [{ name: "part", label: "PDF/A version", type: "select", default: "2", options: [
-      { value: "2", label: "PDF/A-2b (recommended)" },
-      { value: "1", label: "PDF/A-1b (oldest, most compatible)" },
-      { value: "3", label: "PDF/A-3b (allows attachments)" },
+    fields: [{ name: "part", label: "PDF/A version", type: "select", ui: "cards", default: "2", options: [
+      { value: "2", label: "PDF/A-2b", desc: "Recommended for most files" },
+      { value: "1", label: "PDF/A-1b", desc: "Oldest version, works with the most programs" },
+      { value: "3", label: "PDF/A-3b", desc: "Allows other files to be attached" },
     ] }],
   },
 
@@ -82,12 +92,12 @@ const TOOLS = [
     id: "split-pdf", label: "Split PDF", desc: "Cut a PDF into several files", suffix: "_split",
     endpoint: "/tools/split-pdf", accept: ".pdf", out: ".zip",
     fields: [
-      { name: "mode", label: "Split by", type: "select", default: "ranges", options: [
-        { value: "ranges", label: "Custom ranges" },
-        { value: "n", label: "Every N pages" },
-        { value: "every", label: "Every page" },
+      { name: "mode", label: "Split by", type: "select", ui: "cards", default: "ranges", options: [
+        { value: "ranges", label: "Custom ranges", desc: "For example 1-3, 4-6, 7" },
+        { value: "n", label: "Every N pages", desc: "For example every 2 pages" },
+        { value: "every", label: "Every page", desc: "One file for each page" },
       ] },
-      { name: "value", label: "Ranges (1-3,4-6,7) or N (e.g. 2)", type: "text", placeholder: "e.g. 1-3,4-6,7" },
+      { name: "value", label: "Ranges (1-3,4-6,7) or N (e.g. 2)", type: "text", placeholder: "e.g. 1-3,4-6,7", hideIf: { mode: "every" } },
     ],
   },
   {
@@ -104,7 +114,11 @@ const TOOLS = [
     id: "rotate-pdf", label: "Rotate PDF", desc: "Turn pages clockwise", suffix: "_rotated",
     endpoint: "/tools/rotate-pdf", accept: ".pdf", out: ".pdf",
     fields: [
-      { name: "angle", label: "Rotate clockwise", type: "select", default: "90", unit: "°", options: ["90", "180", "270"] },
+      { name: "angle", label: "Rotate clockwise", type: "select", ui: "cards", default: "90", options: [
+        { value: "90", label: "90° right", desc: "A quarter turn clockwise" },
+        { value: "180", label: "180°", desc: "Upside down" },
+        { value: "270", label: "90° left", desc: "A quarter turn anticlockwise" },
+      ] },
       { name: "pages", label: "Pages (leave empty for all)", type: "text", placeholder: "e.g. 1-3,5" },
     ],
   },
@@ -113,10 +127,10 @@ const TOOLS = [
   {
     id: "compress-pdf", label: "Compress PDF", desc: "Make the file smaller", suffix: "_compressed",
     endpoint: "/tools/compress-pdf", accept: ".pdf", out: ".pdf",
-    fields: [{ name: "level", label: "Compression", type: "select", default: "medium", options: [
-      { value: "low", label: "Low (best quality)" },
-      { value: "medium", label: "Medium (recommended)" },
-      { value: "high", label: "High (smallest file)" },
+    fields: [{ name: "level", label: "Compression level", type: "select", ui: "cards", default: "medium", options: [
+      { value: "low", label: "Low", desc: "Best quality, a little smaller" },
+      { value: "medium", label: "Medium", desc: "Recommended: good quality, much smaller" },
+      { value: "high", label: "High", desc: "Smallest file, lower picture quality" },
     ] }],
   },
   {
@@ -200,119 +214,6 @@ const TOOLS = [
   },
 ];
 
-const initialValues = (tool) =>
-  Object.fromEntries((tool.fields || []).map((f) => [f.name, f.default || ""]));
-
-/* ---------------- Generic tool form ---------------- */
-function ToolForm({ tool }) {
-  const [files, setFiles] = useState([]);
-  const [values, setValues] = useState(initialValues(tool));
-  const [remote, setRemote] = useState({});
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const more = useRef(null);
-
-  useEffect(() => {
-    (tool.fields || []).forEach((f) => {
-      if (!f.optionsUrl) return;
-      fetch(`${API}${f.optionsUrl}`)
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then((list) => {
-          if (Array.isArray(list) && list.length) setRemote((p) => ({ ...p, [f.name]: list }));
-        })
-        .catch(() => {}); // keep the built-in options if the request fails
-    });
-  }, [tool]);
-
-  const handleRun = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const body = new FormData();
-      files.forEach((f) => body.append(tool.multiple ? "files" : "file", f));
-      (tool.fields || []).forEach((f) => body.append(f.name, values[f.name]));
-
-      const res = await fetch(`${API}${tool.endpoint}`, { method: "POST", body });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");
-      }
-      const blob = await res.blob();
-      const base = tool.name || files[0].name.replace(/\.[^.]+$/, "") + (tool.suffix || "");
-      const ext =
-        ["pdf-to-jpg", "pdf-to-png"].includes(tool.id) ? (blob.type.includes("zip") ? ".zip" : tool.out)
-        : tool.endpoint === "/tools/image-to-pdf" ? (values.separate === "true" ? ".zip" : ".pdf")
-        : tool.out;
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = base + ext;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const missing = (tool.fields || []).some((f) => f.required && !values[f.name].trim());
-  const disabled = !files.length || loading || missing;
-
-  if (!files.length) {
-    return <FileDrop accept={tool.accept} multiple={tool.multiple} onFiles={setFiles} hint="Max 20 MB per file" />;
-  }
-
-  return (
-    <div className="fd-card">
-      <h2 className="fd-title">{tool.label}</h2>
-      <ul className="fd-files">
-        {files.map((f, i) => (
-          <li key={f.name + i}>
-            <span className="fd-fname">{f.name}</span>
-            <span className="fd-fsize">{(f.size / 1024 / 1024).toFixed(2)} MB</span>
-            <button type="button" className="fd-link" onClick={() => setFiles(files.filter((_, j) => j !== i))}>Remove</button>
-          </li>
-        ))}
-      </ul>
-      {tool.multiple && (
-        <>
-          <button type="button" className="fd-link" onClick={() => more.current.click()}>+ Add more files</button>
-          <input ref={more} type="file" accept={tool.accept} multiple hidden
-            onChange={(e) => { setFiles([...files, ...Array.from(e.target.files)]); e.target.value = ""; }} />
-        </>
-      )}
-
-      {(tool.fields || []).map((f) => {
-        const options = f.optionsUrl ? remote[f.name] || f.options : f.options;
-        return (
-          <label key={f.name} className="fd-field">
-            {f.label}
-            <br />
-            {f.type === "select" ? (
-              <select value={values[f.name]}
-                onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}>
-                {options.map((o) => {
-                  const v = typeof o === "string" ? o : o.value;
-                  const l = typeof o === "string" ? v + (f.unit || "") : o.label;
-                  return <option key={v} value={v}>{l}</option>;
-                })}
-              </select>
-            ) : (
-              <input type={f.type} placeholder={f.placeholder} value={values[f.name]}
-                onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} />
-            )}
-          </label>
-        );
-      })}
-
-      <button className="fd-run" onClick={handleRun} disabled={disabled}>
-        {loading ? "Working..." : "Run & Download"}
-      </button>
-      {error && <p className="fd-error">{error}</p>}
-    </div>
-  );
-}
-
 /* ---------------- Tool page (one URL per tool) ---------------- */
 function ToolPage() {
   const { toolId } = useParams();
@@ -332,9 +233,11 @@ function ToolPage() {
     crop: <Cropper />, edit: <EditPdf />, esign: <EditPdf mode="sign" />, fillform: <FormFiller />,
   };
 
+  // tools with their own editor keep a padded container; the other tools use the new three-step pages
+  if (!tool.custom) return <ToolFlow key={tool.id} tool={tool} api={API} />;
   return (
-    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "24px 24px 32px" }}>
-      {tool.custom ? CUSTOM[tool.custom] : <ToolForm key={tool.id} tool={tool} />}
+    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "24px 24px 32px", overflowX: "clip" }}>
+      {CUSTOM[tool.custom]}
     </div>
   );
 }

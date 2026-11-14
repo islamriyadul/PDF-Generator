@@ -1,5 +1,6 @@
 import { useState } from "react";
 import FileDrop from "./components/FileDrop";
+import ToolResult from "./toolflow/ToolResult";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const MAX_FILE = 20 * 1024 * 1024;
@@ -79,19 +80,8 @@ export default function FormFiller() {
 
   if (result) {
     return (
-      <div style={{ textAlign: "center", padding: "30px 0" }}>
-        <div style={{ fontSize: 44, color: "#16a34a" }}>✓</div>
-        <h2>Your filled form is ready</h2>
-        <a href={result.url} download={result.name}
-          style={{ display: "inline-block", padding: "10px 24px", background: "#4f46e5", color: "#fff", borderRadius: 8, textDecoration: "none" }}>
-          Download PDF
-        </a>
-        <p>
-          <button style={btn} onClick={() => setResult(null)}>Keep editing</button>{" "}
-          <button style={btn} onClick={reset}>Fill another form</button>
-        </p>
-        <p style={{ color: "#666", fontSize: 14 }}>Open the result and check every field before you send it.</p>
-      </div>
+      <ToolResult bleed title="Fill PDF form" message="Your PDF form has been successfully filled." note={"Open the result and check every field before you send it."} file={result} onBack={() => setResult(null)}
+        actions={[{ label: "Keep editing", onClick: () => setResult(null) }, { label: "Fill another form", onClick: reset }]} />
     );
   }
 
@@ -176,7 +166,7 @@ export default function FormFiller() {
         </p>
         <hr style={{ margin: "12px 0", border: "none", borderTop: "1px solid #eee" }} />
         <button style={{ ...primary, width: "100%" }} onClick={save} disabled={!!busy}>
-          {busy || "Fill & Download"}
+          {busy || "Fill PDF form"}
         </button>
         <button style={{ ...btn, width: "100%", marginTop: 8 }} onClick={reset}>Start over</button>
         {error && <p style={{ color: "red", fontSize: 14 }}>{error}</p>}
