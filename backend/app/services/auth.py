@@ -1,19 +1,21 @@
-"""Accounts: users, passwords and login sessions. Uses only the Python standard library (sqlite3, hashlib)."""
+"""Accounts: users, passwords and login sessions. Data is stored in PostgreSQL (psycopg)."""
 import base64
 import hashlib
 import hmac
 import json
 import re
 import secrets
-import sqlite3
 import threading
 import time
 import urllib.parse
 import urllib.request
 
-from app.core.config import DATA_DIR, GOOGLE_CLIENT_ID, SESSION_DAYS
+import psycopg
+from psycopg.errors import UniqueViolation
+from psycopg.rows import dict_row
 
-DB_PATH = DATA_DIR / "users.db"
+from app.core.config import DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USER, GOOGLE_CLIENT_ID, SESSION_DAYS
+
 COOKIE_NAME = "bp_session"
 _EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 
@@ -27,33 +29,44 @@ class AuthError(Exception):
 
 
 # ---------------------------------------------------------------- database
-def _db() -> sqlite3.Connection:
-    con = sqlite3.connect(DB_PATH, timeout=10)
-    con.row_factory = sqlite3.Row
-    con.execute("PRAGMA foreign_keys = ON")
-    return con
+def _db() -> psycopg.Connection:
+    """A new connection. Use it as `with _db() as con:` - it saves (commit) and closes at the end."""
+    return psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER,
+                           password=DB_PASSWORD, row_factory=dict_row, connect_timeout=8)
 
 
 def init_db() -> None:
-    with _db() as con:
-        con.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                email TEXT NOT NULL UNIQUE,
-                password_hash TEXT,
-                google_sub TEXT UNIQUE,
-                created_at INTEGER NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS sessions (
-                token_hash TEXT PRIMARY KEY,
-                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                created_at INTEGER NOT NULL,
-                expires_at INTEGER NOT NULL
-            );
-            """
-        )
+    try:
+        with _db() as con:
+            con.execute(
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    email TEXT NOT NULL UNIQUE,
+                    password_hash TEXT,
+                    google_sub TEXT UNIQUE,
+                    created_at BIGINT NOT NULL
+                )
+                """
+            )
+            con.execute(
+                """
+                CREATE TABLE IF NOT EXISTS sessions (
+                    token_hash TEXT PRIMARY KEY,
+                    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    created_at BIGINT NOT NULL,
+                    expires_at BIGINT NOT NULL
+                )
+                """
+            )
+            con.execute("CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions (user_id)")
+            con.execute("CREATE INDEX IF NOT EXISTS sessions_expires_idx ON sessions (expires_at)")
+    except psycopg.Error as e:
+        raise RuntimeError(
+            f"Cannot connect to PostgreSQL (host={DB_HOST}, port={DB_PORT}, database={DB_NAME}, user={DB_USER}). "
+            f"Check DB_* in backend/.env and that PostgreSQL is running. Details: {e}"
+        ) from e
 
 
 # ---------------------------------------------------------------- passwords
@@ -138,8 +151,8 @@ def create_session(user_id: int) -> str:
     token = secrets.token_urlsafe(32)
     now = int(time.time())
     with _db() as con:
-        con.execute("DELETE FROM sessions WHERE expires_at < ?", (now,))
-        con.execute("INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        con.execute("DELETE FROM sessions WHERE expires_at < %s", (now,))
+        con.execute("INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (%s, %s, %s, %s)",
                     (_hash_token(token), user_id, now, now + SESSION_DAYS * 86400))
     return token
 
@@ -149,7 +162,7 @@ def user_for_token(token: str | None) -> dict | None:
         return None
     with _db() as con:
         row = con.execute(
-            "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?",
+            "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = %s AND s.expires_at > %s",
             (_hash_token(token), int(time.time())),
         ).fetchone()
     return _public(row) if row else None
@@ -158,7 +171,7 @@ def user_for_token(token: str | None) -> dict | None:
 def end_session(token: str | None) -> None:
     if token:
         with _db() as con:
-            con.execute("DELETE FROM sessions WHERE token_hash = ?", (_hash_token(token),))
+            con.execute("DELETE FROM sessions WHERE token_hash = %s", (_hash_token(token),))
 
 
 # ---------------------------------------------------------------- accounts
@@ -167,10 +180,9 @@ def register(name: str, email: str, password: str) -> dict:
     pw = hash_password(password)
     try:
         with _db() as con:
-            cur = con.execute("INSERT INTO users (name, email, password_hash, created_at) VALUES (?, ?, ?, ?)",
-                              (name, email, pw, int(time.time())))
-            uid = cur.lastrowid
-    except sqlite3.IntegrityError:
+            uid = con.execute("INSERT INTO users (name, email, password_hash, created_at) VALUES (%s, %s, %s, %s) RETURNING id",
+                              (name, email, pw, int(time.time()))).fetchone()["id"]
+    except UniqueViolation:
         raise AuthError("An account with this email already exists. Please log in instead.", 409)
     return {"id": uid, "name": name, "email": email}
 
@@ -178,7 +190,7 @@ def register(name: str, email: str, password: str) -> dict:
 def login(email: str, password: str) -> dict:
     email = (email or "").strip().lower()
     with _db() as con:
-        row = con.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        row = con.execute("SELECT * FROM users WHERE email = %s", (email,)).fetchone()
     stored = row["password_hash"] if row and row["password_hash"] else _DUMMY_HASH
     good = verify_password(password or "", stored)
     if not (row and row["password_hash"] and good):
@@ -213,15 +225,14 @@ def google_login(access_token: str) -> dict:
         raise AuthError("Your Google email is not verified, so we cannot sign you in.", 401)
     name = " ".join(str(profile.get("name") or email.split("@")[0]).split())[:60] or "Google user"
     with _db() as con:
-        row = con.execute("SELECT * FROM users WHERE google_sub = ?", (sub,)).fetchone()
+        row = con.execute("SELECT * FROM users WHERE google_sub = %s", (sub,)).fetchone()
         if not row:
-            row = con.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+            row = con.execute("SELECT * FROM users WHERE email = %s", (email,)).fetchone()
             if row:  # same verified email: connect the Google login to the existing account
-                con.execute("UPDATE users SET google_sub = ? WHERE id = ?", (sub, row["id"]))
+                con.execute("UPDATE users SET google_sub = %s WHERE id = %s", (sub, row["id"]))
             else:
-                cur = con.execute("INSERT INTO users (name, email, google_sub, created_at) VALUES (?, ?, ?, ?)",
-                                  (name, email, sub, int(time.time())))
-                row = con.execute("SELECT * FROM users WHERE id = ?", (cur.lastrowid,)).fetchone()
+                row = con.execute("INSERT INTO users (name, email, google_sub, created_at) VALUES (%s, %s, %s, %s) RETURNING *",
+                                  (name, email, sub, int(time.time()))).fetchone()
     return _public(row)
 
 

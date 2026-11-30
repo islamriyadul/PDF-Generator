@@ -11,3 +11,4 @@ cryptography
 playwright
 ocrmypdf
 numpy
+psycopg[binary]

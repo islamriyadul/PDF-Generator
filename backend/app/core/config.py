@@ -27,8 +27,13 @@ ENV = os.getenv("BP_ENV", "dev")   # set BP_ENV=production on the server
 # Comma separated list, for example: BP_ALLOWED_ORIGINS=https://borrowpdf.com,https://www.borrowpdf.com
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("BP_ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 TRUST_PROXY = os.getenv("BP_TRUST_PROXY", "0") == "1"   # 1 only when a proxy in front sets X-Forwarded-For
-DATA_DIR = BASE_DIR / "data"   # the user database lives here (it is not saved in Git)
-DATA_DIR.mkdir(exist_ok=True)
+
+# ---- PostgreSQL (set these in backend/.env) ----
+DB_HOST = os.getenv("DB_HOST", "localhost")
+DB_PORT = int(os.getenv("DB_PORT", "5432"))
+DB_NAME = os.getenv("DB_NAME", "pdf_toolkit")
+DB_USER = os.getenv("DB_USER", "postgres")
+DB_PASSWORD = os.getenv("DB_PASSWORD", "")
 SESSION_DAYS = 30
 COOKIE_SECURE = os.getenv("BP_COOKIE_SECURE", "0") == "1"   # set BP_COOKIE_SECURE=1 when the site runs on HTTPS
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")        # for "Sign in with Google"
