@@ -3,7 +3,6 @@ import base64
 import hashlib
 import hmac
 import json
-import os
 import re
 import secrets
 import sqlite3
@@ -12,7 +11,7 @@ import time
 import urllib.parse
 import urllib.request
 
-from app.core.config import COOKIE_SECURE, DATA_DIR, GOOGLE_CLIENT_ID, SESSION_DAYS  # noqa: F401
+from app.core.config import DATA_DIR, GOOGLE_CLIENT_ID, SESSION_DAYS
 
 DB_PATH = DATA_DIR / "users.db"
 COOKIE_NAME = "bp_session"

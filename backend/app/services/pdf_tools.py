@@ -104,8 +104,11 @@ def ocr_pdf(src: Path, lang: str, out: Path) -> None:
     env["PATH"] = os.pathsep.join(
         [str(Path(tess).parent), str(Path(gs).parent), env.get("PATH", "")]
     )
-    cmd = [sys.executable, "-m", "ocrmypdf", "--skip-text", "--output-type", "pdf",
-           "--jobs", "2", "-l", lang, str(src), str(out)]
+    cmd = [sys.executable, "-m", "ocrmypdf", "--skip-text", "--rotate-pages", "--deskew",
+           "--output-type", "pdf", "--jobs", "2", "-l", lang]
+    if shutil.which("unpaper", path=env["PATH"]):  # --clean needs unpaper
+        cmd.append("--clean")
+    cmd += [str(src), str(out)]
     with _ocr_lock:
         result = subprocess.run(cmd, capture_output=True, timeout=600, env=env)
 
@@ -263,13 +266,6 @@ def list_ocr_languages() -> list[dict]:
     result = [{"value": c, "label": LANG_NAMES.get(c, c)} for c in codes]
     return sorted(result, key=lambda x: x["label"])
 
-
-def list_ocr_languages() -> list[dict]:
-    return [
-        {"value": code, "label": LANG_NAMES.get(code, code)}
-        for code in list_ocr_langs()
-        if code in LANG_NAMES
-    ]
 
 def pdf_to_pdfa(src: Path, part: int, out: Path) -> None:
     _check_open(src)

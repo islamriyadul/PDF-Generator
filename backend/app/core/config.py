@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parents[2]  # the backend folder
@@ -5,10 +6,9 @@ TMP_DIR = BASE_DIR / "tmp"
 TMP_DIR.mkdir(exist_ok=True)
 
 MAX_SIZE = 20 * 1024 * 1024  # 20 MB
-ALLOWED_ORIGINS = ["http://localhost:5173"]
+
 
 # ---- accounts ----
-import os
 
 
 def _load_env_file():
@@ -23,6 +23,10 @@ def _load_env_file():
 
 
 _load_env_file()
+ENV = os.getenv("BP_ENV", "dev")   # set BP_ENV=production on the server
+# Comma separated list, for example: BP_ALLOWED_ORIGINS=https://borrowpdf.com,https://www.borrowpdf.com
+ALLOWED_ORIGINS = [o.strip() for o in os.getenv("BP_ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
+TRUST_PROXY = os.getenv("BP_TRUST_PROXY", "0") == "1"   # 1 only when a proxy in front sets X-Forwarded-For
 DATA_DIR = BASE_DIR / "data"   # the user database lives here (it is not saved in Git)
 DATA_DIR.mkdir(exist_ok=True)
 SESSION_DAYS = 30

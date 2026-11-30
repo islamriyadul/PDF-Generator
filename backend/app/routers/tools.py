@@ -15,8 +15,13 @@ router = APIRouter(prefix="/tools", tags=["tools"])
 
 def require_ext(files: list[UploadFile], exts: tuple[str, ...]) -> None:
     for f in files:
-        if not f.filename.lower().endswith(exts):
+        if not (f.filename or "").lower().endswith(exts):
             raise HTTPException(400, f"{f.filename}: unsupported file type")
+        f.file.seek(0, 2)          # measure the real size
+        size = f.file.tell()
+        f.file.seek(0)
+        if size > MAX_SIZE:
+            raise HTTPException(413, f"{f.filename} is too large (max 20 MB)")
 
 
 # ---------------- merge, extract, images ----------------

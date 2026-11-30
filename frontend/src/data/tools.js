@@ -3,9 +3,9 @@
 
 export const COPY = {
   brand: "BorrowPDF",
-  heroTitle: "Every tools will make your PDF task easier",
+  heroTitle: "Every tool will make your PDF task easier",
   heroText:
-    "Edit, convert, merge, compress and sign PDFs on any device.All are completely Free and easy to use.",
+    "Edit, convert, merge, compress and sign PDFs on any device. All are completely Free and easy to use.",
   heroButton: "Select Files",
   toolsTitle: "Borrow pdf free online Tools",
   searchPlaceholder: "Search for a tool",
@@ -33,8 +33,8 @@ export const STEPS = [
   },
   {
     title: "Download the result",
-    text: "Your new file is ready in seconds. Download it to your device or copy a secure link to share it.",
-    hint: "Download links stay active for 1 hour",
+    text: "Your new file is ready in seconds. Download it to your device.",
+    hint: "Your files are deleted after processing",
   },
 ];
 
@@ -42,7 +42,7 @@ export const STEPS = [
 export const TRUST_POINTS = [
   { title: "Files are deleted after processing", text: "Documents are removed from the server as soon as your result is ready." },
   { title: "Free to use", text: "All tools are free. Open a tool, add your file and download the result." },
-  { title: "No account needed", text: "Open a tool, add your file and download the result." },
+  { title: "No account needed", text: "You can use every tool without creating an account." },
 ];
 
 // Add { name, src } entries here to show logos in the "Trusted By" row. Empty hides the row.

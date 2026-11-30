@@ -2,6 +2,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from app.core.config import COOKIE_SECURE, TRUST_PROXY
 from app.services import auth as svc
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -23,6 +24,10 @@ class GoogleIn(BaseModel):
 
 
 def _ip(request: Request) -> str:
+    if TRUST_PROXY:  # only behind our own proxy (Nginx, Caddy): the real IP is in this header
+        fwd = request.headers.get("x-forwarded-for", "")
+        if fwd:
+            return fwd.split(",")[0].strip()
     return request.client.host if request.client else "unknown"
 
 
@@ -33,7 +38,7 @@ def _error(e: svc.AuthError) -> JSONResponse:
 def _start(response: Response, user: dict) -> dict:
     token = svc.create_session(user["id"])
     response.set_cookie(svc.COOKIE_NAME, token, max_age=svc.SESSION_DAYS * 86400, httponly=True,
-                        samesite="lax", secure=svc.COOKIE_SECURE, path="/")
+                        samesite="lax", secure=COOKIE_SECURE, path="/")
     return {"user": user}
 
 
