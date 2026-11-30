@@ -5,6 +5,7 @@ import "../styles/menu.css";
 import { COPY } from "../data/tools";
 import { ALL_MENU, CONVERT_MENU, EDIT_MENU } from "../data/menus";
 import ToolIcon from "./ToolIcon";
+import AccountMenu from "./AccountMenu";
 
 function MenuItem({ item, onNavigate }) {
   const inner = (
@@ -34,7 +35,6 @@ function MegaMenu({ groups, onNavigate }) {
 export default function Navbar() {
   const [open, setOpen] = useState(null);       // which dropdown is open
   const [mobile, setMobile] = useState(false);  // mobile menu panel
-  const [notice, setNotice] = useState("");
   const root = useRef(null);
   const { pathname } = useLocation();
 
@@ -49,12 +49,6 @@ export default function Navbar() {
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };
   }, []);
-
-  useEffect(() => {
-    if (!notice) return;
-    const t = setTimeout(() => setNotice(""), 2600);
-    return () => clearTimeout(t);
-  }, [notice]);
 
   // Hover opening only on desktop mouse screens. Phones and tablets keep tap-to-open.
   const hoverMode = () => window.matchMedia("(hover: hover) and (min-width: 861px)").matches;
@@ -106,13 +100,9 @@ export default function Navbar() {
           <Link className="bp-nav-link" to="/e-sign">e-Sign</Link>
           {dropdown("all", "All Tools", ALL_MENU, true)}
 
-          <div className="bp-account">
-            <button type="button" className="bp-login" onClick={() => setNotice("Accounts are coming soon.")}>Login</button>
-            <button type="button" className="bp-signup" onClick={() => setNotice("Accounts are coming soon.")}>Sign up</button>
-          </div>
+          <AccountMenu />
         </div>
       </nav>
-      {notice && <div className="bp-toast" role="status">{notice}</div>}
     </header>
   );
 }

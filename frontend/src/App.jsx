@@ -1,6 +1,8 @@
 import { Link, Route, Routes, useLocation, useParams } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import { AuthProvider } from "./auth/AuthContext";
+import AuthPage from "./pages/AuthPage";
 import ToolFlow from "./toolflow/ToolFlow";
 import HomePage from "./pages/Home";
 import Organizer from "./Organizer";
@@ -245,14 +247,19 @@ function ToolPage() {
 /* ---------------- App ---------------- */
 export default function App() {
   const { pathname } = useLocation();
+  const bare = pathname === "/login" || pathname === "/signup";   // these two pages have no header
   return (
-    <div style={{ fontFamily: "sans-serif" }}>
-      <Navbar />
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/:toolId" element={<ToolPage />} />
-      </Routes>
-      {pathname === "/" && <Footer />}
-    </div>
+    <AuthProvider>
+      <div style={{ fontFamily: "sans-serif" }}>
+        {!bare && <Navbar />}
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<AuthPage mode="login" />} />
+          <Route path="/signup" element={<AuthPage mode="signup" />} />
+          <Route path="/:toolId" element={<ToolPage />} />
+        </Routes>
+        {pathname === "/" && <Footer />}
+      </div>
+    </AuthProvider>
   );
 }

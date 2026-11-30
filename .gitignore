@@ -5,3 +5,4 @@ lo_profile/
 frontend/node_modules/
 frontend/dist/
 .env
+backend/data/

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import FileDrop from "./components/FileDrop";
 import SignatureDialog from "./components/SignatureDialog";
+import { useAuth } from "./auth/useAuth";
 import "./styles/editor.css";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -320,10 +321,12 @@ export default function EditPdf({ mode = "edit" }) {
   const [signMode, setSignMode] = useState(null);   // e-Sign page: null = ask first, "you" = sign it yourself, "others" = not available yet
   const [saved, setSaved] = useState({ signature: null, initials: null });
   const [placing, setPlacing] = useState(null);
-  const [me, setMe] = useState(() => {
+  const [meLocal, setMe] = useState(() => {
     try { return JSON.parse(localStorage.getItem("bp_sign_me")) || { name: "", email: "" }; } catch { return { name: "", email: "" }; }
   });
   const [afterDetails, setAfterDetails] = useState(false);
+  const acct = useAuth()?.user;                                  // the logged-in account, if any
+  const me = acct ? { name: acct.name, email: acct.email } : meLocal;
   const origCount = useRef(0);
 
   const pageById = (id) => pages.find((p) => p.id === id);
@@ -1221,7 +1224,7 @@ export default function EditPdf({ mode = "edit" }) {
       <div className="ep-body">
         {mode === "sign" && signMode !== "others" && (
           <aside className="ep-side" aria-label="Signing fields">
-            <button type="button" className="ep-me" onClick={() => setDialog("details")} title="Change your details">
+            <button type="button" className="ep-me" onClick={() => { if (!acct) setDialog("details"); }} title={acct ? "Your account" : "Change your details"}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><circle cx="12" cy="12" r="10.5" /><circle cx="12" cy="9.5" r="3.6" /><path d="M5 19c1.6-3 4-4.2 7-4.2s5.4 1.2 7 4.2" /></svg>
               <span><b>{me.name ? `${me.name} (You)` : "Add your name"}</b><small>{me.email || "Click to add your details"}</small></span>
             </button>

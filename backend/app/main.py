@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import ALLOWED_ORIGINS
-from app.routers import convert, tools
+from app.routers import auth, convert, tools
 
 # Development only: lets a phone on your home network open the site
 LAN_REGEX = (
@@ -16,12 +16,14 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_origin_regex=LAN_REGEX,
+    allow_credentials=True,   # the login cookie must be allowed
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 app.include_router(convert.router)
 app.include_router(tools.router)
+app.include_router(auth.router)
 
 
 @app.get("/")
