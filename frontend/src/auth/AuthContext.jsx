@@ -40,6 +40,9 @@ export function AuthProvider({ children }) {
       login: (email, password) => start("/login", { email, password }),
       register: (name, email, password) => start("/register", { name, email, password }),
       googleLogin: (access_token) => start("/google", { access_token }),
+      forgotPassword: (email) => call("/forgot-password", { email }),
+      resetPassword: (token, new_password) => call("/reset-password", { token, new_password }),
+      setPassword: (new_password, current_password) => start("/password", { new_password, current_password }),
       logout: async () => { try { await call("/logout", {}); } catch { /* the cookie ends by itself */ } setUser(null); },
     };
   }, [user, ready, googleId]);

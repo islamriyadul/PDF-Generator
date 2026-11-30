@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import re
+from html import escape as html_escape
 import secrets
 import threading
 import time
@@ -14,7 +15,9 @@ import psycopg
 from psycopg.errors import UniqueViolation
 from psycopg.rows import dict_row
 
-from app.core.config import DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USER, GOOGLE_CLIENT_ID, SESSION_DAYS
+from app.core.config import (DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USER, FRONTEND_URL, GOOGLE_CLIENT_ID,
+                             RESET_MINUTES, SESSION_DAYS)
+from app.services.mailer import send_mail
 
 COOKIE_NAME = "bp_session"
 _EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
@@ -60,6 +63,18 @@ def init_db() -> None:
                 )
                 """
             )
+            con.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE")
+            con.execute("UPDATE users SET email_verified = TRUE WHERE google_sub IS NOT NULL AND NOT email_verified")
+            con.execute(
+                """
+                CREATE TABLE IF NOT EXISTS password_resets (
+                    token_hash TEXT PRIMARY KEY,
+                    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    expires_at BIGINT NOT NULL
+                )
+                """
+            )
+            con.execute("CREATE INDEX IF NOT EXISTS password_resets_user_idx ON password_resets (user_id)")
             con.execute("CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions (user_id)")
             con.execute("CREATE INDEX IF NOT EXISTS sessions_expires_idx ON sessions (expires_at)")
     except psycopg.Error as e:
@@ -139,7 +154,8 @@ def check_new_password(password: str) -> str:
 
 
 def _public(row) -> dict:
-    return {"id": row["id"], "name": row["name"], "email": row["email"]}
+    # has_password tells the website whether to show "Set password" or "Change password"
+    return {"id": row["id"], "name": row["name"], "email": row["email"], "has_password": bool(row.get("password_hash"))}
 
 
 # ---------------------------------------------------------------- sessions
@@ -184,7 +200,7 @@ def register(name: str, email: str, password: str) -> dict:
                               (name, email, pw, int(time.time()))).fetchone()["id"]
     except UniqueViolation:
         raise AuthError("An account with this email already exists. Please log in instead.", 409)
-    return {"id": uid, "name": name, "email": email}
+    return {"id": uid, "name": name, "email": email, "has_password": True}
 
 
 def login(email: str, password: str) -> dict:
@@ -193,9 +209,69 @@ def login(email: str, password: str) -> dict:
         row = con.execute("SELECT * FROM users WHERE email = %s", (email,)).fetchone()
     stored = row["password_hash"] if row and row["password_hash"] else _DUMMY_HASH
     good = verify_password(password or "", stored)
+    if row and not row["password_hash"] and row["google_sub"]:
+        raise AuthError('This account uses Google. Click "Continue with Google", or use "Forgot password?" to create a password.', 401)
     if not (row and row["password_hash"] and good):
-        raise AuthError("Wrong email or password. If you signed up with Google, use the Google button.", 401)
+        raise AuthError("Wrong email or password.", 401)
     return _public(row)
+
+
+def set_password(user_id: int, new_password: str, current_password: str | None, keep_token: str | None) -> dict:
+    """A logged-in person sets a password (Google accounts have none) or changes it (the old one is needed)."""
+    new_password = check_new_password(new_password)
+    with _db() as con:
+        row = con.execute("SELECT * FROM users WHERE id = %s", (user_id,)).fetchone()
+        if not row:
+            raise AuthError("Please log in again.", 401)
+        if row["password_hash"] and not verify_password(current_password or "", row["password_hash"]):
+            raise AuthError("Your current password is not correct.", 401)
+        con.execute("UPDATE users SET password_hash = %s WHERE id = %s", (hash_password(new_password), user_id))
+        # log out every other device, so a stolen old session stops working
+        con.execute("DELETE FROM sessions WHERE user_id = %s AND token_hash <> %s", (user_id, _hash_token(keep_token or "")))
+        row = con.execute("SELECT * FROM users WHERE id = %s", (user_id,)).fetchone()
+    return _public(row)
+
+
+# ---------------------------------------------------------------- forgot password (reset link by email)
+def start_password_reset(email: str) -> tuple[str, str, str] | None:
+    """Makes a one-time reset link. Returns (name, email, link), or None when no account has this email."""
+    email = clean_email(email)
+    with _db() as con:
+        row = con.execute("SELECT id, name, email FROM users WHERE email = %s", (email,)).fetchone()
+        if not row:
+            return None
+        now = int(time.time())
+        con.execute("DELETE FROM password_resets WHERE user_id = %s OR expires_at < %s", (row["id"], now))
+        token = secrets.token_urlsafe(32)   # only a hash of it is saved, like a password
+        con.execute("INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (%s, %s, %s)",
+                    (_hash_token(token), row["id"], now + RESET_MINUTES * 60))
+    return row["name"], row["email"], f"{FRONTEND_URL}/reset-password?token={token}"
+
+
+def send_reset_email(name: str, email: str, link: str) -> None:
+    text = (f"Hi {name},\n\nSomeone asked to reset the password of your BorrowPDF account.\n"
+            f"Open this link to choose a new password (it works for {RESET_MINUTES} minutes, one time):\n\n{link}\n\n"
+            "If this was not you, ignore this email. Your password stays the same.\n")
+    html = (f"<p>Hi {html_escape(name)},</p><p>Someone asked to reset the password of your BorrowPDF account.</p>"
+            f'<p><a href="{link}">Choose a new password</a></p>'
+            f"<p>The link works for {RESET_MINUTES} minutes and one time. If this was not you, ignore this email.</p>")
+    send_mail(email, "Reset your BorrowPDF password", text, html)
+
+
+def reset_password(token: str, new_password: str) -> None:
+    new_password = check_new_password(new_password)   # checked first, so a short password does not use up the link
+    if not isinstance(token, str) or not 20 <= len(token) <= 200:
+        raise AuthError("This reset link is not valid or has expired. Please ask for a new one.")
+    with _db() as con:
+        row = con.execute("DELETE FROM password_resets WHERE token_hash = %s AND expires_at > %s RETURNING user_id",
+                          (_hash_token(token), int(time.time()))).fetchone()   # deleting = the link works only once
+        if not row:
+            raise AuthError("This reset link is not valid or has expired. Please ask for a new one.")
+        uid = row["user_id"]
+        # having the link in the inbox proves the person owns this email
+        con.execute("UPDATE users SET password_hash = %s, email_verified = TRUE WHERE id = %s", (hash_password(new_password), uid))
+        con.execute("DELETE FROM password_resets WHERE user_id = %s", (uid,))
+        con.execute("DELETE FROM sessions WHERE user_id = %s", (uid,))   # log out every device
 
 
 # ---------------------------------------------------------------- Google sign-in
@@ -228,8 +304,14 @@ def google_login(access_token: str) -> dict:
         row = con.execute("SELECT * FROM users WHERE google_sub = %s", (sub,)).fetchone()
         if not row:
             row = con.execute("SELECT * FROM users WHERE email = %s", (email,)).fetchone()
-            if row:  # same verified email: connect the Google login to the existing account
+            if row and row["email_verified"]:   # same verified email: connect the Google login to the account
                 con.execute("UPDATE users SET google_sub = %s WHERE id = %s", (sub, row["id"]))
+            elif row:
+                # This email was typed at sign-up but never proven by its owner. Google now proves it, so the real owner
+                # takes the account and any password set before is removed (it may have been set by someone else).
+                con.execute("UPDATE users SET google_sub = %s, email_verified = TRUE, password_hash = NULL WHERE id = %s", (sub, row["id"]))
+                con.execute("DELETE FROM sessions WHERE user_id = %s", (row["id"],))
+                row = con.execute("SELECT * FROM users WHERE id = %s", (row["id"],)).fetchone()
             else:
                 row = con.execute("INSERT INTO users (name, email, google_sub, created_at) VALUES (%s, %s, %s, %s) RETURNING *",
                                   (name, email, sub, int(time.time()))).fetchone()

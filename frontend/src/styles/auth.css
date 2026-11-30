@@ -23,10 +23,12 @@
 .au-or::before, .au-or::after { content: ""; flex: 1; border-top: 1px solid #8d7a7a; }
 .au-or span { padding: 0 22px; }
 
-.au-google { display: flex; align-items: center; justify-content: center; gap: 16px; width: 278px; max-width: 100%; height: 56px; margin-top: 18px; border: 1px solid #867676; border-radius: 4px;
+.au-google { display: flex; align-items: center; justify-content: center; gap: 16px; width: 300px; max-width: 100%; height: 56px; margin-top: 18px; border: 1px solid #867676; border-radius: 4px;
   background: #fff; font: inherit; font-size: 22px; color: #000; cursor: pointer; }
 .au-google:hover:not(:disabled) { background: #f8f8fa; }
 .au-google:disabled { opacity: .6; cursor: progress; }
+.au-forgot { align-self: flex-end; margin: -10px 0 -4px; font-size: 18px; color: var(--au-link); text-decoration: underline; }
+.au-forgot:focus-visible { outline: 3px solid var(--au-link); outline-offset: 3px; }
 .au-switch { margin: 16px 0 0; font-size: 22px; text-align: center; }
 .au-switch a { color: var(--au-link); text-decoration: underline; }
 
@@ -60,3 +62,8 @@ a.bp-login, a.bp-signup { display: inline-block; text-decoration: none; }
 .bp-umail { padding: 8px 10px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88rem; color: #5f6472; border-bottom: 1px solid #ececf4; margin-bottom: 6px; }
 .bp-umenu button { display: block; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: .95rem; text-align: left; cursor: pointer; }
 .bp-umenu button:hover { background: #f1f1f7; }
+.bp-umenu a { display: block; padding: 10px; border-radius: 8px; font-size: .95rem; color: inherit; text-decoration: none; }
+.bp-umenu a:hover { background: #f1f1f7; }
+.au--inner { min-height: auto; padding-top: 48px; }
+.au-note { width: min(640px, 100%); margin: -6px 0 18px; font-size: 17px; line-height: 24px; text-align: center; color: #4a4a55; }
+.au-ok { margin: 0; font-size: 18px; text-align: center; color: #067647; }

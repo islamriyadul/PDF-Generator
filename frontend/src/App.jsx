@@ -3,6 +3,9 @@ import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import { AuthProvider } from "./auth/AuthContext";
 import AuthPage from "./pages/AuthPage";
+import SetPassword from "./pages/SetPassword";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import ToolFlow from "./toolflow/ToolFlow";
 import HomePage from "./pages/Home";
 import Organizer from "./Organizer";
@@ -247,7 +250,7 @@ function ToolPage() {
 /* ---------------- App ---------------- */
 export default function App() {
   const { pathname } = useLocation();
-  const bare = pathname === "/login" || pathname === "/signup";   // these two pages have no header
+  const bare = ["/login", "/signup", "/forgot-password", "/reset-password"].includes(pathname);   // these pages have no header
   return (
     <AuthProvider>
       <div style={{ fontFamily: "sans-serif" }}>
@@ -256,6 +259,9 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/signup" element={<AuthPage mode="signup" />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/account/password" element={<SetPassword />} />
           <Route path="/:toolId" element={<ToolPage />} />
         </Routes>
         {pathname === "/" && <Footer />}

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -17,6 +17,20 @@ class RegisterIn(BaseModel):
 class LoginIn(BaseModel):
     email: str = ""
     password: str = ""
+
+
+class PasswordIn(BaseModel):
+    new_password: str = ""
+    current_password: str = ""
+
+
+class ForgotIn(BaseModel):
+    email: str = ""
+
+
+class ResetIn(BaseModel):
+    token: str = ""
+    new_password: str = ""
 
 
 class GoogleIn(BaseModel):
@@ -62,6 +76,44 @@ def login(body: LoginIn, request: Request, response: Response):
         svc.rate_limit(f"login-ip:{_ip(request)}", 30, 600)
         svc.rate_limit(f"login-email:{body.email.strip().lower()}", 8, 600)
         return _start(response, svc.login(body.email, body.password))
+    except svc.AuthError as e:
+        return _error(e)
+
+
+@router.post("/password")
+def set_password(body: PasswordIn, request: Request):
+    token = request.cookies.get(svc.COOKIE_NAME)
+    user = svc.user_for_token(token)
+    if not user:
+        return JSONResponse({"detail": "Please log in first."}, status_code=401)
+    try:
+        svc.rate_limit(f"password:{user['id']}", 10, 600)
+        return {"user": svc.set_password(user["id"], body.new_password, body.current_password, token)}
+    except svc.AuthError as e:
+        return _error(e)
+
+
+@router.post("/forgot-password")
+def forgot_password(body: ForgotIn, request: Request, background: BackgroundTasks):
+    """Always answers the same, so nobody can use this to find out which emails have an account."""
+    try:
+        email = body.email.strip().lower()
+        svc.rate_limit(f"forgot-ip:{_ip(request)}", 10, 3600)
+        svc.rate_limit(f"forgot-email:{email}", 3, 3600)   # also stops someone filling an inbox with emails
+        found = svc.start_password_reset(email)
+    except svc.AuthError as e:
+        return _error(e)
+    if found:
+        background.add_task(svc.send_reset_email, *found)   # sending after the answer keeps the reply time the same
+    return {"ok": True}
+
+
+@router.post("/reset-password")
+def reset_password(body: ResetIn, request: Request):
+    try:
+        svc.rate_limit(f"reset-ip:{_ip(request)}", 20, 600)
+        svc.reset_password(body.token, body.new_password)
+        return {"ok": True}
     except svc.AuthError as e:
         return _error(e)
 

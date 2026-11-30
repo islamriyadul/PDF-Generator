@@ -105,12 +105,13 @@ export default function AuthPage({ mode }) {
           <input type="password" name="password" placeholder={signup ? "New password" : "Password"} aria-label={signup ? "New password" : "Password"}
             autoComplete={signup ? "new-password" : "current-password"} maxLength={128} value={form.password} onChange={set("password")} />
         </label>
+        {!signup && <Link className="au-forgot" to="/forgot-password">Forgot password?</Link>}
         <button type="submit" className="au-main" disabled={busy}>{busy ? "Please wait…" : signup ? "Sign up" : "Log in"}</button>
         <p className="au-error" role="alert">{error}</p>
       </form>
 
       <div className="au-or"><span>or</span></div>
-      <button type="button" className="au-google" onClick={onGoogle} disabled={busy}><GoogleG />Sign in with Google</button>
+      <button type="button" className="au-google" onClick={onGoogle} disabled={busy}><GoogleG />Continue with Google</button>
 
       <p className="au-switch">
         {signup ? "Already have an account?" : "Don’t have an account?"}{" "}

@@ -37,3 +37,13 @@ DB_PASSWORD = os.getenv("DB_PASSWORD", "")
 SESSION_DAYS = 30
 COOKIE_SECURE = os.getenv("BP_COOKIE_SECURE", "0") == "1"   # set BP_COOKIE_SECURE=1 when the site runs on HTTPS
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")        # for "Sign in with Google"
+
+# ---- email (for "Forgot password") ----
+# Without SMTP_HOST the reset link is only printed in the backend terminal (fine for testing on your PC).
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")   # the address of the website, used inside emails
+SMTP_HOST = os.getenv("SMTP_HOST", "")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))        # 587 = STARTTLS, 465 = SSL
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+MAIL_FROM = os.getenv("MAIL_FROM", "") or SMTP_USER or "no-reply@localhost"
+RESET_MINUTES = 30                                    # how long a reset link works
