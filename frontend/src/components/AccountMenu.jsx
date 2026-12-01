@@ -37,7 +37,6 @@ export default function AccountMenu() {
       {open && (
         <div className="bp-umenu" role="menu">
           <div className="bp-umail">{user.email}</div>
-          <Link role="menuitem" to="/account/password" onClick={() => setOpen(false)}>{user.has_password ? "Change password" : "Set password"}</Link>
           <button type="button" role="menuitem" onClick={() => { setOpen(false); logout(); }}>Log out</button>
         </div>
       )}

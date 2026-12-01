@@ -216,22 +216,6 @@ def login(email: str, password: str) -> dict:
     return _public(row)
 
 
-def set_password(user_id: int, new_password: str, current_password: str | None, keep_token: str | None) -> dict:
-    """A logged-in person sets a password (Google accounts have none) or changes it (the old one is needed)."""
-    new_password = check_new_password(new_password)
-    with _db() as con:
-        row = con.execute("SELECT * FROM users WHERE id = %s", (user_id,)).fetchone()
-        if not row:
-            raise AuthError("Please log in again.", 401)
-        if row["password_hash"] and not verify_password(current_password or "", row["password_hash"]):
-            raise AuthError("Your current password is not correct.", 401)
-        con.execute("UPDATE users SET password_hash = %s WHERE id = %s", (hash_password(new_password), user_id))
-        # log out every other device, so a stolen old session stops working
-        con.execute("DELETE FROM sessions WHERE user_id = %s AND token_hash <> %s", (user_id, _hash_token(keep_token or "")))
-        row = con.execute("SELECT * FROM users WHERE id = %s", (user_id,)).fetchone()
-    return _public(row)
-
-
 # ---------------------------------------------------------------- forgot password (reset link by email)
 def start_password_reset(email: str) -> tuple[str, str, str] | None:
     """Makes a one-time reset link. Returns (name, email, link), or None when no account has this email."""

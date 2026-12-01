@@ -19,11 +19,6 @@ class LoginIn(BaseModel):
     password: str = ""
 
 
-class PasswordIn(BaseModel):
-    new_password: str = ""
-    current_password: str = ""
-
-
 class ForgotIn(BaseModel):
     email: str = ""
 
@@ -76,19 +71,6 @@ def login(body: LoginIn, request: Request, response: Response):
         svc.rate_limit(f"login-ip:{_ip(request)}", 30, 600)
         svc.rate_limit(f"login-email:{body.email.strip().lower()}", 8, 600)
         return _start(response, svc.login(body.email, body.password))
-    except svc.AuthError as e:
-        return _error(e)
-
-
-@router.post("/password")
-def set_password(body: PasswordIn, request: Request):
-    token = request.cookies.get(svc.COOKIE_NAME)
-    user = svc.user_for_token(token)
-    if not user:
-        return JSONResponse({"detail": "Please log in first."}, status_code=401)
-    try:
-        svc.rate_limit(f"password:{user['id']}", 10, 600)
-        return {"user": svc.set_password(user["id"], body.new_password, body.current_password, token)}
     except svc.AuthError as e:
         return _error(e)
 
