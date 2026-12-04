@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import ALLOWED_ORIGINS, ENV
+from app.core.history_middleware import FileHistoryMiddleware
 from app.routers import auth, convert, tools
 
 # Development only: lets a phone on your home network open the site
@@ -20,6 +21,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.add_middleware(FileHistoryMiddleware)   # writes "Recent activity" for logged-in users
 
 app.include_router(convert.router)
 app.include_router(tools.router)

@@ -75,6 +75,19 @@ def init_db() -> None:
                 """
             )
             con.execute("CREATE INDEX IF NOT EXISTS password_resets_user_idx ON password_resets (user_id)")
+            con.execute(
+                """
+                CREATE TABLE IF NOT EXISTS file_history (
+                    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    file_name TEXT NOT NULL,
+                    tool_used TEXT NOT NULL,
+                    file_size TEXT,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+                )
+                """
+            )
+            con.execute("CREATE INDEX IF NOT EXISTS file_history_user_idx ON file_history (user_id, created_at DESC)")
             con.execute("CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions (user_id)")
             con.execute("CREATE INDEX IF NOT EXISTS sessions_expires_idx ON sessions (expires_at)")
     except psycopg.Error as e:
@@ -214,6 +227,56 @@ def login(email: str, password: str) -> dict:
     if not (row and row["password_hash"] and good):
         raise AuthError("Wrong email or password.", 401)
     return _public(row)
+
+
+# ---------------------------------------------------------------- recent file history
+# Only the NAME, TOOL, SIZE and TIME are saved. The PDF itself is never stored.
+HISTORY_KEEP = 50   # older rows of one user are deleted automatically
+
+
+def format_size(num_bytes) -> str | None:
+    try:
+        n = float(num_bytes)
+    except (TypeError, ValueError):
+        return None
+    if n < 1024:
+        return f"{int(n)} B"
+    if n < 1024 * 1024:
+        return f"{n / 1024:.0f} KB"
+    return f"{n / (1024 * 1024):.1f} MB"
+
+
+def log_file_activity(user_id: int, file_name: str, tool_used: str, file_size: str | None = None) -> None:
+    name = re.sub(r"[\x00-\x1f]", "", (file_name or "").replace("\\", "/").split("/")[-1]).strip()[:200] or "file"
+    with _db() as con:
+        con.execute("INSERT INTO file_history (user_id, file_name, tool_used, file_size) VALUES (%s, %s, %s, %s)",
+                    (user_id, name, tool_used[:60], file_size))
+        con.execute(
+            "DELETE FROM file_history WHERE user_id = %s AND id NOT IN "
+            "(SELECT id FROM file_history WHERE user_id = %s ORDER BY created_at DESC, id DESC LIMIT %s)",
+            (user_id, user_id, HISTORY_KEEP),
+        )
+
+
+def get_history(user_id: int, limit: int = 10) -> list[dict]:
+    with _db() as con:
+        rows = con.execute(
+            "SELECT id, file_name, tool_used, file_size, created_at FROM file_history "
+            "WHERE user_id = %s ORDER BY created_at DESC, id DESC LIMIT %s",
+            (user_id, limit),
+        ).fetchall()
+    return [{**r, "created_at": r["created_at"].isoformat()} for r in rows]
+
+
+def delete_history_item(user_id: int, item_id: int) -> bool:
+    with _db() as con:  # user_id in the WHERE: nobody can delete another person's row
+        return con.execute("DELETE FROM file_history WHERE id = %s AND user_id = %s RETURNING id",
+                           (item_id, user_id)).fetchone() is not None
+
+
+def clear_history(user_id: int) -> None:
+    with _db() as con:
+        con.execute("DELETE FROM file_history WHERE user_id = %s", (user_id,))
 
 
 # ---------------------------------------------------------------- forgot password (reset link by email)

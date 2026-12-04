@@ -165,7 +165,7 @@ export default function ToolFlow({ tool, api }) {
       const body = new FormData();
       files.forEach((x) => body.append(tool.multiple ? "files" : "file", x.file));
       shown.forEach((f) => body.append(f.name, values[f.name]));
-      const res = await fetch(`${api}${tool.endpoint}`, { method: "POST", body, signal: ctl.signal });
+      const res = await fetch(`${api}${tool.endpoint}`, { method: "POST", body, signal: ctl.signal, credentials: "include" });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(typeof data.detail === "string" ? data.detail : "Something went wrong. Please try again.");

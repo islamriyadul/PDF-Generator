@@ -56,6 +56,37 @@ def me(request: Request):
     return {"user": svc.user_for_token(request.cookies.get(svc.COOKIE_NAME))}
 
 
+def _logged_in(request: Request):
+    return svc.user_for_token(request.cookies.get(svc.COOKIE_NAME))
+
+
+@router.get("/history")
+def history(request: Request):
+    user = _logged_in(request)
+    if not user:
+        return JSONResponse({"detail": "Please log in first."}, status_code=401)
+    return {"items": svc.get_history(user["id"], 10)}
+
+
+@router.delete("/history/{item_id}")
+def history_delete(item_id: int, request: Request):
+    user = _logged_in(request)
+    if not user:
+        return JSONResponse({"detail": "Please log in first."}, status_code=401)
+    if not svc.delete_history_item(user["id"], item_id):
+        return JSONResponse({"detail": "Item not found."}, status_code=404)
+    return {"ok": True}
+
+
+@router.delete("/history")
+def history_clear(request: Request):
+    user = _logged_in(request)
+    if not user:
+        return JSONResponse({"detail": "Please log in first."}, status_code=401)
+    svc.clear_history(user["id"])
+    return {"ok": True}
+
+
 @router.post("/register")
 def register(body: RegisterIn, request: Request, response: Response):
     try:

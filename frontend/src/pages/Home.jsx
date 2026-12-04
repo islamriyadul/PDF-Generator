@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import "../styles/home.css";
 import ToolIcon from "../components/ToolIcon";
+import RecentActivity from "../components/RecentActivity";
 import { COPY, STEPS, TOOLS, TRUSTED_LOGOS, TRUST_POINTS } from "../data/tools";
 
 function ToolCard({ tool }) {
@@ -41,6 +42,8 @@ export default function Home() {
         <p>{COPY.heroText}</p>
         <button type="button" className="bp-hero-btn" onClick={toTools}>{COPY.heroButton}</button>
       </section>
+
+      <RecentActivity />
 
       <section id="tools" className="bp-tools" aria-labelledby="tools-title">
         <h2 id="tools-title">{COPY.toolsTitle}</h2>

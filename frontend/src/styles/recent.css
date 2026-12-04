@@ -1,0 +1,28 @@
+/* Recent activity card on the home page. Every class starts with bp-recent so nothing else is touched. */
+.bp-recent { max-width: 1280px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) 36px; font-family: var(--bp-font); color: var(--bp-ink); }
+.bp-recent *, .bp-recent *::before, .bp-recent *::after { box-sizing: border-box; }
+.bp-recent-card { background: var(--bp-card); border: 1px solid var(--bp-line); border-radius: var(--bp-radius); padding: 20px clamp(16px, 2.4vw, 28px); box-shadow: 0 1px 2px rgba(20, 20, 50, .04); }
+.bp-recent-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.bp-recent-head h2 { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.bp-recent-clear { border: 0; background: none; font: inherit; font-size: .9rem; font-weight: 600; color: var(--bp-red); cursor: pointer; padding: 6px 8px; border-radius: 6px; }
+.bp-recent-clear:hover { background: #fdeef0; }
+.bp-recent-msg { margin: 10px 0 4px; font-size: .95rem; color: var(--bp-muted); }
+.bp-recent-msg--error { color: #b42318; }
+.bp-recent-list { list-style: none; margin: 0; padding: 0; }
+.bp-recent-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 76px 110px 36px; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--bp-line); }
+.bp-recent-row:first-child { border-top: 0; }
+.bp-recent-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; font-weight: 500; }
+.bp-recent-badge { padding: 3px 10px; border-radius: 999px; background: var(--bp-panel); font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.bp-recent-size, .bp-recent-time { font-size: .88rem; color: var(--bp-muted); white-space: nowrap; }
+.bp-recent-size { text-align: right; }
+.bp-recent-del { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--bp-muted); cursor: pointer; }
+.bp-recent-del:hover { background: #fdeef0; color: var(--bp-red); }
+.bp-recent button:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .bp-recent-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .bp-recent-name { flex: 1 1 calc(100% - 50px); }
+  .bp-recent-del { order: 1; }
+  .bp-recent-badge, .bp-recent-size, .bp-recent-time { order: 2; }
+  .bp-recent-size { text-align: left; }
+}

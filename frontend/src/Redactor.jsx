@@ -102,7 +102,7 @@ export default function Redactor() {
       body.append("terms", terms);
       body.append("patterns", keys.join(","));
       body.append("boxes", JSON.stringify(boxes.map(({ page, x, y, w, h }) => ({ page, x, y, w, h }))));
-      const res = await fetch(`${API}/tools/redact-pdf`, { method: "POST", body });
+      const res = await fetch(`${API}/tools/redact-pdf`, { method: "POST", body, credentials: "include" });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");

@@ -193,7 +193,7 @@ export default function Organizer() {
       const body = new FormData();
       used.forEach((s) => body.append("files", sources.current[s]));
       body.append("plan", JSON.stringify(plan));
-      const res = await fetch(`${API}/tools/organize-pdf`, { method: "POST", body });
+      const res = await fetch(`${API}/tools/organize-pdf`, { method: "POST", body, credentials: "include" });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");

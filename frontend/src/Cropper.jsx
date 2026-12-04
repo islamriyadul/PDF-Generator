@@ -96,7 +96,7 @@ export default function Cropper() {
       body.append("file", file);
       body.append("box", JSON.stringify(box));
       body.append("pages", spec);
-      const res = await fetch(`${API}/tools/crop-pdf`, { method: "POST", body });
+      const res = await fetch(`${API}/tools/crop-pdf`, { method: "POST", body, credentials: "include" });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");

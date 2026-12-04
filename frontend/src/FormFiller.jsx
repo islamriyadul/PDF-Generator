@@ -59,7 +59,7 @@ export default function FormFiller() {
       body.append("file", file);
       body.append("values", JSON.stringify(send));
       body.append("flatten", flatten ? "true" : "false");
-      const res = await fetch(`${API}/tools/fill-pdf-form`, { method: "POST", body });
+      const res = await fetch(`${API}/tools/fill-pdf-form`, { method: "POST", body, credentials: "include" });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");

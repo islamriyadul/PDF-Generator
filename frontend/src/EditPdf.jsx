@@ -825,7 +825,7 @@ export default function EditPdf({ mode = "edit" }) {
       body.append("ops", JSON.stringify(ops));
       if (planChanged) body.append("plan", JSON.stringify(pages.map((p) => ({ src: p.src, rot: p.rot }))));
       blobs.forEach((b, k) => body.append("images", b, `image${k}.png`));
-      const res = await fetch(`${API}/tools/edit-pdf`, { method: "POST", body });
+      const res = await fetch(`${API}/tools/edit-pdf`, { method: "POST", body, credentials: "include" });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");

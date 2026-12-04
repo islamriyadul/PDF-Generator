@@ -385,7 +385,7 @@ export default function SignPdf() {
         body.append("signatures", await (await fetch(urls[i])).blob(), `item${i}.png`);
       body.append("placements", JSON.stringify(placements.map((p) => ({
         img: urls.indexOf(p.url), page: p.page, x: p.x, y: p.y, w: p.w }))));
-      const res = await fetch(`${API}/tools/sign-pdf`, { method: "POST", body });
+      const res = await fetch(`${API}/tools/sign-pdf`, { method: "POST", body, credentials: "include" });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");
